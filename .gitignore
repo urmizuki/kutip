@@ -1,0 +1,24 @@
+# Node
+node_modules/
+dist/
+build/
+.next/
+.vite/
+coverage/
+*.log
+npm-debug.log*
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# AI tool and editor files (keep out of the public repo)
+.kilocode/
+.ilmucode/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
