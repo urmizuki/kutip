@@ -29,8 +29,25 @@ A club bendahari collects money from about 30 members through a WhatsApp copy-pa
 
 Read `docs/BRIEF.md` first, then `CONTRACT.md`.
 
+## Stack
+TypeScript everywhere: React + Vite + Tailwind for the screens, Express for the API, Vitest for tests. Deployed on Railway as one service (Express serves the built screens and `/api`). PostgreSQL on Railway is planned; for now data is kept in memory and lost on restart.
+
 ## How to run
-_To be filled in once the stack is chosen._
+Needs Node.js 20 or newer.
+
+```
+npm install
+npm run dev
+```
+Open http://localhost:5173. The page should say **Server: connected**.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | screens on :5173 and API on :3000, both reload on save |
+| `npm test` | runs the tests in `logic/` |
+| `npm run typecheck` | checks types across the whole project |
+| `npm run build` | builds the screens into `dist/` |
+| `npm start` | runs the server; serves `dist/` and `/api` (used on Railway) |
 
 ## Credits
 _List third-party libraries, APIs and assets here (T&C 9.4). Note any AI tool other than ILMUcode used, where and why._
