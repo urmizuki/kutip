@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type ReactNode } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import "./landing.css";
 
 const APP = "/app";
@@ -230,14 +230,34 @@ const SIDE_BATCH = (
 function Hero() {
   const b = useHeroState();
   // the white panel grows from the card's size to cover the whole width
-  const [sx, setSx] = useState(5);
+  // Measured once per resize and handed to CSS:
+  //  --sx       how far the white panel scales to cover the width
+  //  --pw/--ph  the hero's real size (page width without the scrollbar), so the card's copy of
+  //             the picture lines up exactly with the background
+  //  --co-y, --co-k, --co-dy  where the coin is, and how to scale/move it so it lands where the
+  //             coin sits in the card shot (hero-card.webp) before that shot fades in
+  const ref = useRef<HTMLElement>(null);
+  const [vars, setVars] = useState<Record<string, string | number>>({ "--sx": 5 });
   useEffect(() => {
-    const f = () => setSx((window.innerWidth + 16) / (window.innerHeight * 0.63 * 720 / 1016));
+    const f = () => {
+      const el = ref.current; if (!el) return;
+      const vw = el.clientWidth, vh = el.clientHeight;
+      const ch = vh * 0.63, cw = ch * 720 / 1016;
+      // hero.webp is 16:10 and drawn with object-fit: cover
+      const W = Math.max(vw, vh * 1.6), H = W / 1.6;
+      const posY = vw / vh >= 2 ? 0.56 : 0.72;
+      const coinY = (vh - H) * posY + 0.718 * H;   // coin centre in hero.webp: 50%, 71.8%
+      const coinD = 0.2014 * W;                     // coin width: 20.1% of the picture
+      const k = (0.511 * cw) / coinD;               // in the card shot the coin is 51.1% of the card width
+      const targetY = vh - ch + 0.497 * ch;         // and its centre is at 49.7% of the card height
+      setVars({ "--sx": (vw + 16) / cw, "--pw": `${vw}px`, "--ph": `${vh}px`,
+        "--co-y": `${coinY.toFixed(1)}px`, "--co-k": k.toFixed(4), "--co-dy": `${(targetY - coinY).toFixed(1)}px` });
+    };
     f(); addEventListener("resize", f);
     return () => removeEventListener("resize", f);
   }, []);
   return (
-    <section {...(b ? { "data-b": "" } : {})} style={{ "--sx": sx } as React.CSSProperties}
+    <section ref={ref} {...(b ? { "data-b": "" } : {})} style={vars as React.CSSProperties}
       className="k-hero relative h-[100svh] min-h-[640px] overflow-hidden bg-ink text-paper lg:min-h-0">
       <div className="k-hero-bg absolute inset-0 overflow-hidden">
         <img src="/landing/hero.webp" alt="A 3D Kutip coin with a tick standing on a dark desk between matching stacks of coins"
@@ -258,10 +278,12 @@ function Hero() {
           <div className="k-hero-side k-hero-l"><PhotoCard photo="/landing/tab-koko.webp" label="Koko club · Dec" amount="RM1,250" chip={SIDE_KOKO} className="size-full" /></div>
           <div className="k-hero-side k-hero-r"><PhotoCard photo="/landing/tab-batch.webp" label="Batch dinner" amount="RM3,400" chip={SIDE_BATCH} className="size-full" /></div>
           <div className="k-hero-frame">
-            <img src="/landing/hero.webp" alt="" />
-            <div className="k-hero-shade" />
-            {/* after the scroll the card turns into its own shot of the coin, like the side cards */}
+            {/* underneath: the card's own shot of the coin; on top: a window onto the hero picture that
+                shrinks onto the coin while the card shrinks, then fades away */}
             <img src="/landing/hero-card.webp" alt="" className="k-hero-cardimg absolute inset-0 size-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-b from-ink/25 via-ink/0 to-ink/70" />
+            <img src="/landing/hero.webp" alt="" className="k-hero-win" />
+            <div className="k-hero-shade k-hero-winshade" />
             <div className="k-hero-chip absolute inset-x-3 bottom-3 rounded-[10px] bg-paper p-3 text-ink">
               <div className="flex items-center gap-3 text-left">
                 <span className="grid size-8 place-items-center rounded-full bg-kunyit text-ink"><Icon name="check" size={15} /></span>

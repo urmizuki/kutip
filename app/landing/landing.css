@@ -19,10 +19,10 @@
 
 /* where the desk scene sits: lower on wide, short screens so the coin clears the copy */
 @media (min-width: 768px) {
-  .k-hero-bg img, .k-hero-frame > img:first-child { object-position: 50% 72%; }
+  .k-hero-bg img, .k-hero-win { object-position: 50% 72%; }
 }
 @media (min-width: 768px) and (min-aspect-ratio: 2/1) {
-  .k-hero-bg img, .k-hero-frame > img:first-child { object-position: 50% 56%; }
+  .k-hero-bg img, .k-hero-win { object-position: 50% 56%; }
 }
 
 /* hero (lg and up): two states. Rest = the full desk scene; the card is an invisible window onto it.
@@ -61,13 +61,25 @@
     transition: border-radius 1080ms var(--e) 100ms;
   }
   /* the card shows the same photo, lined up with the background */
-  .k-hero-frame > img:first-child, .k-hero-frame > .k-hero-shade {
-    position: absolute; bottom: 0; left: calc(var(--cw) / 2 - 50vw); width: 100vw; height: 100svh; max-width: none;
+  .k-hero-win, .k-hero-winshade {
+    position: absolute; bottom: 0; left: calc(var(--cw) / 2 - var(--pw, 100vw) / 2);
+    width: var(--pw, 100vw); height: var(--ph, 100svh); max-width: none;
     object-fit: cover;
   }
-
-  .k-hero-cardimg, .k-hero-chip { opacity: 0; transition: opacity 450ms ease; }
-  .k-hero[data-b] .k-hero-cardimg, .k-hero[data-b] .k-hero-chip { opacity: 1; transition-delay: 180ms; }
+  /* while the card shrinks, the picture inside it shrinks onto the coin so the coin glides into the
+     same spot and size as in the card shot; the shot then fades in over it with nothing jumping */
+  .k-hero-win {
+    transform-origin: 50% var(--co-y, 70%);
+    transition: transform 1080ms var(--e) 100ms, opacity 200ms ease 100ms;
+  }
+  .k-hero[data-b] .k-hero-win {
+    transform: translateY(var(--co-dy, 0px)) scale(var(--co-k, 1)); opacity: 0;
+    transition: transform 1080ms var(--e), opacity 450ms ease 600ms;
+  }
+  .k-hero-winshade { transition: opacity 300ms ease 100ms; }
+  .k-hero[data-b] .k-hero-winshade { opacity: 0; transition: opacity 400ms ease; }
+  .k-hero-chip { opacity: 0; transition: opacity 250ms ease; }
+  .k-hero[data-b] .k-hero-chip { opacity: 1; transition: opacity 400ms ease 750ms; }
   .k-hero[data-b] .k-hero-copy { transform: translateY(-49.6svh); opacity: 0; pointer-events: none; transition-delay: 0ms; }
   .k-hero[data-b] .k-hero-panel { transform: translateX(-50%) scale(var(--sx), 1.6873); border-radius: 3px 3px 0 0; transition-delay: 0ms; }
   .k-hero[data-b] .k-hero-head { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0ms; }
