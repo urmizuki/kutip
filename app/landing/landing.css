@@ -2,24 +2,32 @@
 
 .k-photo { filter: saturate(0.72) contrast(1.08) brightness(1.03); }
 
-/* hero shade: dark at the left for the copy, dark at the top for the nav */
+/* hero shade: darker at the top for the centred copy and the nav, a little at the bottom */
 .k-hero-shade {
   background:
-    linear-gradient(90deg, rgb(23 20 15 / 0.8) 0%, rgb(23 20 15 / 0.55) 32%, rgb(23 20 15 / 0.12) 60%, rgb(23 20 15 / 0) 76%),
-    linear-gradient(180deg, rgb(23 20 15 / 0.45) 0%, rgb(23 20 15 / 0) 22%, rgb(23 20 15 / 0) 70%, rgb(23 20 15 / 0.45) 100%);
+    radial-gradient(60% 55% at 50% 22%, rgb(23 20 15 / 0.55), rgb(23 20 15 / 0) 100%),
+    linear-gradient(180deg, rgb(23 20 15 / 0.35) 0%, rgb(23 20 15 / 0) 30%, rgb(23 20 15 / 0) 80%, rgb(23 20 15 / 0.35) 100%);
 }
 @media (max-width: 767px) {
-  /* phones: copy on plain ink at the top, the field photo with the coin fills the lower part */
-  .k-hero-shade { background: linear-gradient(180deg, rgb(23 20 15 / 0) 60%, rgb(23 20 15 / 0.5) 100%); }
+  /* phones: copy on plain ink at the top, the desk scene fills the lower part */
+  .k-hero-shade { background: linear-gradient(180deg, rgb(23 20 15 / 0) 60%, rgb(23 20 15 / 0.4) 100%); }
   .k-hero-photo {
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%);
     mask-image: linear-gradient(180deg, transparent 0%, #000 30%);
   }
 }
 
-/* hero (lg and up): two states. Rest = photo with the card cut by the bottom edge.
+/* where the desk scene sits: lower on wide, short screens so the coin clears the copy */
+@media (min-width: 768px) {
+  .k-hero-bg img, .k-hero-frame > img { object-position: 50% 72%; }
+}
+@media (min-width: 768px) and (min-aspect-ratio: 2/1) {
+  .k-hero-bg img, .k-hero-frame > img { object-position: 50% 56%; }
+}
+
+/* hero (lg and up): two states. Rest = the full desk scene; the card is an invisible window onto it.
    After the first scroll (data-b): the copy lifts away, a white panel grows from
-   behind the card to fill the screen, the card shrinks with its two side cards, and the heading comes in.
+   behind the card to fill the screen, the card (now showing the coin) shrinks and rounds, with its two side cards, and the heading comes in.
    Back at the top it reverses after 100ms. Timings: cubic-bezier(.35,0,0,1), 300-1080ms. */
 @media (min-width: 1024px) {
   .k-hero { --e: cubic-bezier(0.35, 0, 0, 1); --ch: 63svh; --cw: calc(63svh * 720 / 1016); }
@@ -47,17 +55,15 @@
   }
   .k-hero-l { right: 107.75%; transform: translateX(-20%); }
   .k-hero-r { left: 107.75%; transform: translateX(20%); }
+  /* at rest the card is just a window onto the same picture, so it can't be seen */
   .k-hero-frame {
-    position: absolute; inset: 0; overflow: hidden;
-    border: 1px solid rgb(251 248 242 / 0.6); border-bottom-color: transparent;
-    border-radius: 14px 14px 0 0;
-    transition: border-radius 1080ms var(--e) 100ms, border-color 1080ms var(--e) 100ms;
+    position: absolute; inset: 0; overflow: hidden; border-radius: 0;
+    transition: border-radius 1080ms var(--e) 100ms;
   }
   /* the card shows the same photo, lined up with the background */
-  .k-hero-frame > img {
+  .k-hero-frame > img, .k-hero-frame > .k-hero-shade {
     position: absolute; bottom: 0; left: calc(var(--cw) / 2 - 50vw); width: 100vw; height: 100svh; max-width: none;
-    object-fit: cover; object-position: 62% 50%;
-    transition: transform 1000ms var(--e) 100ms;
+    object-fit: cover;
   }
 
   .k-hero[data-b] .k-hero-copy { transform: translateY(-49.6svh); opacity: 0; pointer-events: none; transition-delay: 0ms; }
@@ -65,8 +71,7 @@
   .k-hero[data-b] .k-hero-head { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0ms; }
   .k-hero[data-b] .k-hero-group { transform: translateY(-14svh) scale(0.6329); transition-delay: 0ms; }
   .k-hero[data-b] .k-hero-side { opacity: 1; transform: none; transition-delay: 0ms; }
-  .k-hero[data-b] .k-hero-frame { border-color: transparent; border-radius: 14px 14px 2.5vh 2.5vh; transition-delay: 0ms; }
-  .k-hero[data-b] .k-hero-frame > img { transform: translateY(18.2svh); transition-delay: 0ms; }
+  .k-hero[data-b] .k-hero-frame { border-radius: 2.5vh; transition-delay: 0ms; }
 }
 
 /* frosted glass over a photo */

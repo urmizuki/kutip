@@ -240,8 +240,8 @@ function Hero() {
     <section {...(b ? { "data-b": "" } : {})} style={{ "--sx": sx } as React.CSSProperties}
       className="k-hero relative h-[100svh] min-h-[640px] overflow-hidden bg-ink text-paper lg:min-h-0">
       <div className="k-hero-bg absolute inset-0 overflow-hidden">
-        <img src="/landing/hero.webp" alt="A 3D Kutip coin with a tick standing on a school field at sunset"
-          className="k-photo k-hero-photo absolute inset-x-0 bottom-0 h-[58%] w-full object-cover object-[100%_50%] md:inset-0 md:h-full md:object-[62%_50%]" {...{ fetchpriority: "high" }} />
+        <img src="/landing/hero.webp" alt="A 3D Kutip coin with a tick standing on a dark desk between matching stacks of coins"
+          className="k-hero-photo absolute inset-x-0 bottom-0 h-[62%] w-full object-cover object-[50%_80%] md:inset-0 md:h-full" {...{ fetchpriority: "high" }} />
         <div className="k-hero-shade absolute inset-0" />
       </div>
 
@@ -258,18 +258,18 @@ function Hero() {
           <div className="k-hero-side k-hero-l"><PhotoCard photo="/landing/tab-koko.webp" label="Koko club · Dec" amount="RM1,250" chip={SIDE_KOKO} className="size-full" /></div>
           <div className="k-hero-side k-hero-r"><PhotoCard photo="/landing/tab-batch.webp" label="Batch dinner" amount="RM3,400" chip={SIDE_BATCH} className="size-full" /></div>
           <div className="k-hero-frame">
-            <img src="/landing/hero.webp" alt="" className="k-photo" />
-            <CollectionCard club="Koko club" amount="RM1,250" pill="25 / 30 dah bayar" footer className="absolute inset-0 rounded-none border-0" />
+            <img src="/landing/hero.webp" alt="" />
+            <div className="k-hero-shade" />
           </div>
         </div>
       </div>
 
-      <div className="k-hero-copy relative mx-auto flex h-full max-w-[1200px] flex-col justify-start px-5 pt-28 pb-24 md:justify-center md:px-8 md:pt-24 md:pb-44">
-        <h1 className="k-enter font-serif text-[clamp(3.4rem,6.2vw,6.6rem)] leading-[0.95] tracking-[-0.02em]">Every RM, checked</h1>
-        <p className="k-enter k-enter-2 mt-6 max-w-[30ch] text-lg leading-relaxed text-paper/85">
+      <div className="k-hero-copy relative mx-auto flex h-full max-w-[1200px] flex-col items-center justify-start px-5 pt-28 text-center md:px-8 md:pt-[max(88px,11svh)]">
+        <h1 className="k-enter font-serif text-[clamp(3.2rem,5.4vw,6rem)] leading-[0.95] tracking-[-0.02em]">Every RM, checked</h1>
+        <p className="k-enter k-enter-2 mt-5 max-w-[44ch] text-lg leading-relaxed text-paper/85">
           Paste the WhatsApp chain list. Kutip reads every name, flags what changed, and shows the group where the money went.
         </p>
-        <div className="k-enter k-enter-3 mt-9"><Button href={APP} tone="paper">Paste your list</Button></div>
+        <div className="k-enter k-enter-3 mt-7"><Button href={APP} tone="paper">Paste your list</Button></div>
       </div>
     </section>
   );
@@ -287,7 +287,7 @@ function Checked() {
       <div data-reveal="3" className="-mx-5 mt-14 flex snap-x snap-mandatory items-end justify-start gap-4 overflow-x-auto px-5 pb-4 md:justify-center">
         <PhotoCard photo="/landing/tab-koko.webp" label="Koko club · Dec" amount="RM1,250" chip={SIDE_KOKO} />
         <div className="relative h-[440px] w-[290px] shrink-0 snap-center overflow-hidden rounded-[14px] bg-ink">
-          <img src="/landing/hero.webp" alt="" className="k-photo absolute inset-0 size-full scale-125 object-cover object-[58%_50%] blur-[2px]" loading="lazy" />
+          <img src="/landing/hero.webp" alt="" className="absolute inset-0 size-full scale-125 object-cover object-[50%_80%] blur-[2px]" loading="lazy" />
           <div className="absolute inset-0">
             <CollectionCard club="Koko club" amount="RM1,250" pill="25 / 30 dah bayar" footer className="size-full rounded-[14px] border-0" />
           </div>
