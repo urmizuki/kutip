@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Logo } from "./brand";
 
 /* Launch splash, once per visit. Beats (timed at 30fps from a reference clip, drawn as Kutip's own):
    0–0.6s  the ticked coin shrinks from full size to 60%, fast then settling
@@ -25,11 +26,7 @@ export default function Splash() {
   if (!show) return null;
   return (
     <div className="k-splash" onClick={() => setShow(false)} role="presentation">
-      <svg className="k-splash-word" viewBox="0 0 132 36" aria-label="Kutip" role="img">
-        <circle cx="18" cy="18" r="16" fill="#f2b632" />
-        <path d="M11.5 18.6l4.3 4.3 8.6-9.4" fill="none" stroke="#fffaf0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-        <text x="40" y="26" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600" fontSize="24" letterSpacing="-0.6" fill="#fbf8f2">kutip</text>
-      </svg>
+      <span className="k-splash-word" style={{ color: "#fbf8f2" }}><Logo className="h-auto w-full" /></span>
 
       <div className="k-splash-stage">
         {/* the floor: a lit ellipse with two faint lines running away from the coin */}

@@ -1,21 +1,12 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import "./landing.css";
+import { Logo } from "../brand";
 
 const APP = "/app";
 const REPO = "https://github.com/urmizuki/kutip";
 
 /* ---------------- small pieces ---------------- */
 
-function Logo({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 132 36" className={className} role="img" aria-label="Kutip">
-      <circle cx="18" cy="18" r="16" fill="#f2b632" />
-      <circle cx="18" cy="18" r="12.2" fill="none" stroke="#d9951a" strokeWidth="1.6" />
-      <path d="M11.5 18.6l4.3 4.3 8.6-9.4" fill="none" stroke="#fffaf0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-      <text x="40" y="26" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600" fontSize="24" letterSpacing="-0.6" fill="currentColor">kutip</text>
-    </svg>
-  );
-}
 
 const ICONS: Record<string, ReactNode> = {
   chat: <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.4 8.4 0 1 1 21 11.5z" />,

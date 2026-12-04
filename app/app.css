@@ -164,7 +164,7 @@
   justify-content: center; gap: 6svh; background: #17140f; cursor: pointer;
   animation: k-sp-out 250ms ease-in 1250ms both;
 }
-.k-splash-word { width: 132px; height: auto; opacity: 0; animation: k-sp-fade 300ms ease-out 500ms both; }
+.k-splash-word { display: block; width: 150px; opacity: 0; animation: k-sp-fade 300ms ease-out 500ms both; }
 .k-splash-stage { position: relative; width: min(86vw, 380px); aspect-ratio: 360 / 300; }
 .k-splash-back { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: k-sp-fade 470ms ease-out 130ms both; }
 .k-splash-coin {
