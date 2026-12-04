@@ -1,15 +1,15 @@
 import type { Warning, WarningType } from "../../logic/types";
 import { formatRM, formatTime, summary, usePastes, warningMessage } from "../data";
 import { Link, navigate } from "../router";
-import { CopyButton, Heading, Icon, In, Notice } from "../ui";
+import { CopyButton, EmptyArt, Heading, Icon, In, Notice, Tile } from "../ui";
 
 // most serious first
 const GROUPS: { type: WarningType; title: string; why: string; icon: string; tone: "warn" | "amber" | "ok" }[] = [
-  { type: "missing", title: "Name gone from the list", why: "Someone may have pasted over their line. Check before you chase them.", icon: "minus", tone: "warn" },
-  { type: "unticked", title: "Tick removed", why: "They were marked paid last time. Ask before you count them as belum.", icon: "swap", tone: "warn" },
+  { type: "missing", title: "Name gone from the list", why: "Someone may have pasted over their line. Check before you chase them.", icon: "person-minus", tone: "warn" },
+  { type: "unticked", title: "Tick removed", why: "They were marked paid last time. Ask before you count them as belum.", icon: "tick-off", tone: "warn" },
   { type: "amount_changed", title: "Amount changed", why: "The amount next to their name is different from last time.", icon: "swap", tone: "amber" },
   { type: "duplicate", title: "Listed twice", why: "Counted once in your totals. Ask them to remove the extra line.", icon: "twice", tone: "amber" },
-  { type: "new", title: "New name", why: "Joined since the last paste.", icon: "plus", tone: "ok" },
+  { type: "new", title: "New name", why: "Joined since the last paste.", icon: "person-plus", tone: "ok" },
 ];
 
 export default function WarningsPage() {
@@ -21,7 +21,10 @@ export default function WarningsPage() {
     return (
       <>
         <Heading sub="Kutip compares every paste with the one before it.">What changed</Heading>
-        <In i={1}><button type="button" className="a-btn a-btn-primary" onClick={() => navigate("/app/paste")}>Paste your first list</button></In>
+        <In i={1} className="a-card p-6 text-center md:p-10">
+          <EmptyArt className="mx-auto mb-5 w-full max-w-[240px]" />
+          <button type="button" className="a-btn a-btn-accent" onClick={() => navigate("/app/paste")}>Paste your first list</button>
+        </In>
       </>
     );
   }
@@ -47,7 +50,7 @@ export default function WarningsPage() {
 
       {groups.length === 0 ? (
         <In i={1} className="a-card flex items-center gap-3 p-5">
-          <span className="a-pill a-pill-ok grid size-9 place-items-center !p-0"><Icon name="check" size={18} /></span>
+          <Tile icon="check" tone="ok" size="sm" />
           <span className="text-[15px] font-medium">No changes since the last paste</span>
         </In>
       ) : (
@@ -55,7 +58,7 @@ export default function WarningsPage() {
           {groups.map((g, gi) => (
             <In key={g.type} i={gi + 1} as="section" className="a-card overflow-hidden">
               <header className="flex items-start gap-3 p-4 pb-3 md:p-5 md:pb-3">
-                <span className={`a-pill a-pill-${g.tone} grid size-9 shrink-0 place-items-center !p-0`}><Icon name={g.icon} size={17} /></span>
+                <Tile icon={g.icon} tone={g.tone} />
                 <div className="min-w-0 flex-1">
                   <h2 className="text-[16px] font-semibold leading-tight">{g.title} <span className="a-muted font-medium">· {g.items.length}</span></h2>
                   <p className="a-muted mt-1 text-[13.5px] leading-snug">{g.why}</p>

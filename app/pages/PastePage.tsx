@@ -3,7 +3,7 @@ import type { Row } from "../../logic/types";
 import { COLLECTION, formatRM, readList, savePaste, summary } from "../data";
 import { navigate } from "../router";
 import { SAMPLE_TEXT } from "../sample";
-import { Heading, Icon, In, Notice, RowLine } from "../ui";
+import { Heading, Icon, In, Notice, RowLine, Tile } from "../ui";
 
 export default function PastePage() {
   const [text, setText] = useState("");
@@ -53,9 +53,7 @@ export default function PastePage() {
         {error ? <Notice>{error}</Notice> : null}
 
         <In i={1} className="a-hero flex items-center gap-4 p-4 md:p-5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full" style={{ background: "color-mix(in srgb, var(--accent) 22%, transparent)", color: "var(--accent)" }}>
-            <Icon name="paste" size={20} />
-          </span>
+          <Tile icon="paste" tone="amber" size="lg" />
           <span className="min-w-0 flex-1">
             <span className="a-muted block text-[13px]">{COLLECTION.club}</span>
             <span className="a-h2 block truncate">{COLLECTION.title}</span>
@@ -103,7 +101,7 @@ export default function PastePage() {
           <ul>
             {HOW.map((h) => (
               <li key={h.title} className="flex gap-3.5 py-3">
-                <span className="a-soft grid size-9 shrink-0 place-items-center rounded-full"><Icon name={h.icon} size={17} /></span>
+                <Tile icon={h.icon} size="sm" />
                 <span>
                   <span className="block text-[15px] font-semibold">{h.title}</span>
                   <span className="a-muted block text-[14px] leading-snug">{h.body}</span>
@@ -163,8 +161,8 @@ export default function PastePage() {
 
 const HOW = [
   { icon: "check", title: "Ticks, “dah bayar” or an amount", body: "Any of these counts as paid. A tick with no amount is flagged so you can ask." },
-  { icon: "user", title: "One person per line", body: "Numbers, emoji and the header at the top are fine. Kutip skips them." },
-  { icon: "alert", title: "Changes show up next time", body: "Paste again later and Kutip warns you if a name goes missing or an amount changes." },
+  { icon: "rows", title: "One person per line", body: "Numbers, emoji and the header at the top are fine. Kutip skips them." },
+  { icon: "history", title: "Changes show up next time", body: "Paste again later and Kutip warns you if a name goes missing or an amount changes." },
 ];
 
 /* The chain list as it looks in the group, so the bendahari knows what to copy. */

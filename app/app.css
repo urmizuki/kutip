@@ -96,6 +96,18 @@
 .k-app .a-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--on-hero) 14%, transparent); overflow: hidden; }
 .k-app .a-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 1080ms var(--ease) 100ms; }
 
+/* icon tiles: a soft squircle lit in the icon's tone */
+.k-app .a-tile {
+  --t: var(--muted);
+  display: grid; place-items: center; border-radius: 13px; color: var(--t);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--t) 22%, transparent), color-mix(in srgb, var(--t) 7%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 20%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.k-app .a-tile-warn { --t: var(--warn); }
+.k-app .a-tile-ok { --t: var(--ok); }
+.k-app .a-tile-amber { --t: var(--accent); }
+.k-app .a-tile-muted { --t: #cfc6b6; }
+
 /* navigation */
 .k-app .a-side { background: var(--side); border-right: 1px solid var(--line); }
 .k-app .a-nav { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); font-weight: 500; color: var(--muted); }

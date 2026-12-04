@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Paste } from "../../logic/types";
 import { formatRM, formatTime, resetSample, SAMPLE_MODE, summary, usePastes } from "../data";
 import { navigate } from "../router";
-import { Heading, Icon, In, Notice, RowLine } from "../ui";
+import { EmptyArt, Heading, Icon, In, Notice, RowLine, Tile } from "../ui";
 
 const WARNING_WORDS: Record<string, string> = {
   missing: "name gone", unticked: "tick removed", amount_changed: "amount changed", duplicate: "listed twice", new: "new name",
@@ -19,7 +19,10 @@ export default function HistoryPage() {
       <Heading sub={<>Each paste is kept with its time, so &ldquo;my name disappeared&rdquo; can be checked.</>}>Every paste</Heading>
 
       {pastes.length === 0 ? (
-        <In i={1}><button type="button" className="a-btn a-btn-primary" onClick={() => navigate("/app/paste")}>Paste your first list</button></In>
+        <In i={1} className="a-card p-6 text-center md:p-10">
+          <EmptyArt className="mx-auto mb-5 w-full max-w-[240px]" />
+          <button type="button" className="a-btn a-btn-accent" onClick={() => navigate("/app/paste")}>Paste your first list</button>
+        </In>
       ) : (
         <div className="flex flex-col gap-3">
           {pastes.map((p, i) => ({ p, n: i + 1 })).reverse().map(({ p, n }, k) => (
@@ -46,7 +49,7 @@ function PasteCard({ paste, n, first, open, onToggle }: { paste: Paste; n: numbe
   return (
     <div className="a-card overflow-hidden">
       <button type="button" onClick={onToggle} aria-expanded={open} className="a-press flex w-full items-center gap-3 p-4 text-left md:p-5">
-        <span className="a-soft grid size-10 shrink-0 place-items-center rounded-full"><Icon name="paste" size={18} /></span>
+        <Tile icon="paste" />
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold">Paste #{n}</span>
           <span className="a-muted block text-[13px]">{formatTime(paste.pastedAt)}</span>

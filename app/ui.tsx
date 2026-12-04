@@ -13,28 +13,93 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-const ICONS: Record<string, ReactNode> = {
-  home: <><path d="M4 10.5 12 4l8 6.5" /><path d="M6 9v10h12V9" /></>,
-  paste: <><rect x="6" y="4.5" width="12" height="16" rx="2.5" /><path d="M9.5 4.5h5v2.5h-5z" /><path d="M9 12h6M9 15.5h4" /></>,
-  alert: <><path d="M12 8.5v5" /><path d="M12 16.5v.5" /><path d="M10.3 4.2 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" /></>,
-  history: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></>,
-  money: <><rect x="3" y="6.5" width="18" height="13" rx="2.5" /><path d="M12 9.5a3 3 0 1 0 0 7 3 3 0 0 0 0-7z" /></>,
-  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  copy: <><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" /></>,
-  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
-  chevron: <path d="M9 6l6 6-6 6" />,
-  minus: <path d="M6 12h12" />,
-  plus: <path d="M12 5v14M5 12h14" />,
-  user: <><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>,
-  twice: <><rect x="4" y="5" width="11" height="6" rx="1.5" /><rect x="9" y="13" width="11" height="6" rx="1.5" /></>,
-  swap: <><path d="M7 4L3 8l4 4" /><path d="M3 8h14" /><path d="M17 20l4-4-4-4" /><path d="M21 16H7" /></>,
+/* Kutip's own icon set: 24px grid, 1.75 stroke, round ends. Duotone: `f` is a soft
+   back shape in the icon's own colour at low opacity, `l` the line drawing on top. */
+type Glyph = { f?: ReactNode; l: ReactNode };
+const ICONS: Record<string, Glyph> = {
+  home: {
+    f: <path d="M5 10.2 12 4.6l7 5.6V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" />,
+    l: <><path d="M3.5 11.4 12 4.6l8.5 6.8" /><path d="M5.5 10v9a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-9" /><path d="M10 20v-4.5a2 2 0 0 1 4 0V20" /></>,
+  },
+  paste: {
+    f: <rect x="5" y="5.5" width="14" height="15.5" rx="3" />,
+    l: <><rect x="5" y="5.5" width="14" height="15.5" rx="3" /><rect x="8.5" y="3" width="7" height="4.5" rx="1.5" /><path d="M8.5 12h7M8.5 15.5h4.5" /></>,
+  },
+  alert: {
+    f: <path d="M10.3 4.4 3 16.9a2 2 0 0 0 1.7 3h14.6a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0z" />,
+    l: <><path d="M10.3 4.4 3 16.9a2 2 0 0 0 1.7 3h14.6a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0z" /><path d="M12 9.5v3.8" /><path d="M12 16.6v.1" /></>,
+  },
+  history: {
+    f: <circle cx="12.5" cy="12" r="7.5" />,
+    l: <><path d="M4.3 13.5A8 8 0 1 0 6.6 6.3L4 8.8" /><path d="M4 4.8v4h4" /><path d="M12.5 8.2V12l2.8 1.9" /></>,
+  },
+  money: {
+    f: <path d="M4 8h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2z" />,
+    l: <><path d="M17 8V6a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 7.5" /><path d="M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5z" /><path d="M20 11.5h-3.5a2 2 0 0 0 0 4H20" /></>,
+  },
+  check: { l: <path d="M5 12.5l4.5 4.5L19 7.5" /> },
+  copy: {
+    f: <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />,
+    l: <><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" /></>,
+  },
+  arrow: { l: <path d="M5 12h14M13 6l6 6-6 6" /> },
+  chevron: { l: <path d="M9.5 6l6 6-6 6" /> },
+  minus: { l: <path d="M6 12h12" /> },
+  plus: { l: <path d="M12 5v14M5 12h14" /> },
+  /* a name gone from the list */
+  "person-minus": {
+    f: <circle cx="10" cy="8" r="3.6" />,
+    l: <><circle cx="10" cy="8" r="3.6" /><path d="M3.5 20a6.5 6.5 0 0 1 10.8-4.9" /><path d="M16 18h5" /></>,
+  },
+  /* a new name */
+  "person-plus": {
+    f: <circle cx="10" cy="8" r="3.6" />,
+    l: <><circle cx="10" cy="8" r="3.6" /><path d="M3.5 20a6.5 6.5 0 0 1 10.8-4.9" /><path d="M16 18h5M18.5 15.5v5" /></>,
+  },
+  /* belum bayar: a member still waiting */
+  waiting: {
+    f: <circle cx="17.5" cy="17" r="4" />,
+    l: <><circle cx="9.5" cy="8" r="3.6" /><path d="M3 20a6.5 6.5 0 0 1 8.6-6.1" /><circle cx="17.5" cy="17" r="4" /><path d="M17.5 15.2V17l1.2.9" /></>,
+  },
+  /* a tick taken off */
+  "tick-off": {
+    f: <circle cx="12" cy="12" r="8" />,
+    l: <><circle cx="12" cy="12" r="8" /><path d="M8.5 12.3l2.3 2.3 4.7-4.9" /><path d="M5.5 5.5l13 13" /></>,
+  },
+  /* an amount that changed */
+  swap: {
+    f: <circle cx="12" cy="12" r="8" />,
+    l: <><path d="M7.5 10h9l-2.6-2.6" /><path d="M16.5 14h-9l2.6 2.6" /></>,
+  },
+  /* a name listed twice */
+  twice: {
+    f: <rect x="3.5" y="3.5" width="11" height="11" rx="2.5" />,
+    l: <><rect x="3.5" y="3.5" width="11" height="11" rx="2.5" /><rect x="9.5" y="9.5" width="11" height="11" rx="2.5" /></>,
+  },
+  /* how Kutip reads a list */
+  rows: {
+    f: <rect x="3.5" y="4" width="17" height="16" rx="3" />,
+    l: <><rect x="3.5" y="4" width="17" height="16" rx="3" /><path d="M7.5 9h.1M11 9h5.5M7.5 12h.1M11 12h5.5M7.5 15h.1M11 15h3.5" /></>,
+  },
 };
 
 export function Icon({ name, size = 18, className = "" }: { name: string; size?: number; className?: string }) {
+  const g = ICONS[name];
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      {ICONS[name]}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      {g?.f ? <g fill="currentColor" stroke="none" opacity="0.2">{g.f}</g> : null}
+      {g?.l}
     </svg>
+  );
+}
+
+/* An icon on a soft squircle in its tone: the one icon container across the app. */
+export function Tile({ icon, tone = "muted", size = "md" }: { icon: string; tone?: "warn" | "ok" | "amber" | "muted"; size?: "sm" | "md" | "lg" }) {
+  const box = size === "sm" ? "size-9" : size === "lg" ? "size-12" : "size-10";
+  return (
+    <span className={`a-tile a-tile-${tone} ${box} shrink-0`}>
+      <Icon name={icon} size={size === "lg" ? 22 : size === "sm" ? 17 : 19} />
+    </span>
   );
 }
 
@@ -104,4 +169,61 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
 
 export function Notice({ tone = "warn", children }: { tone?: "warn" | "ok"; children: ReactNode }) {
   return <p className={`a-card mb-4 px-4 py-3 text-[15px] ${tone === "warn" ? "a-warn" : "a-ok"}`}>{children}</p>;
+}
+
+/* Empty screens: the chain list as a WhatsApp bubble, with Kutip's ticked coin on it. */
+export function EmptyArt({ className = "" }: { className?: string }) {
+  const rows = [
+    { y: 56, w: 58, tick: true },
+    { y: 70, w: 70, tick: true },
+    { y: 84, w: 50, tick: false },
+    { y: 98, w: 64, tick: true },
+  ];
+  return (
+    <svg viewBox="0 0 220 160" className={className} role="img" aria-label="A WhatsApp chain list with a ticked coin">
+      <defs>
+        <radialGradient id="ea-glow" cx="50%" cy="55%" r="50%">
+          <stop offset="0" stopColor="#f2b632" stopOpacity="0.22" />
+          <stop offset="1" stopColor="#f2b632" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="ea-bubble" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#25473a" />
+          <stop offset="1" stopColor="#1b3529" />
+        </linearGradient>
+        <linearGradient id="ea-coin" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffd36b" />
+          <stop offset="1" stopColor="#e09b1c" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="110" cy="86" rx="104" ry="70" fill="url(#ea-glow)" />
+      <g transform="rotate(-5 95 80)">
+        <path d="M44 28h104a14 14 0 0 1 14 14v70a14 14 0 0 1-14 14H58a14 14 0 0 1-14-14V36l-8-8z" fill="url(#ea-bubble)" />
+        <rect x="58" y="38" width="66" height="7" rx="3.5" fill="#eef5ef" opacity="0.9" />
+        {rows.map((r) => (
+          <g key={r.y}>
+            <rect x="58" y={r.y} width={r.w} height="6" rx="3" fill="#eef5ef" opacity="0.45" />
+            {r.tick ? (
+              <g transform={`translate(${66 + r.w} ${r.y - 2})`}>
+                <rect width="10" height="10" rx="2.5" fill="#4cc38a" />
+                <path d="M2.6 5.2l1.8 1.8 3.2-3.5" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            ) : null}
+          </g>
+        ))}
+        <text x="58" y="120" fontSize="7" fill="#eef5ef" opacity="0.55" fontFamily="IBM Plex Sans, sans-serif">9:41 ✓✓</text>
+      </g>
+      <ellipse cx="166" cy="140" rx="24" ry="5" fill="#000" opacity="0.35" />
+      <g transform="translate(166 112)">
+        <circle r="26" fill="url(#ea-coin)" />
+        <circle r="20" fill="none" stroke="#c9861a" strokeWidth="1.6" opacity="0.7" />
+        <path d="M-9 1l6 6 12-13" fill="none" stroke="#fffaf0" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M-17 -13a22 22 0 0 1 14-9" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5" />
+      </g>
+      <g fill="#f2b632">
+        <circle cx="28" cy="40" r="2" opacity="0.6" />
+        <circle cx="196" cy="58" r="2.5" opacity="0.5" />
+        <circle cx="190" cy="30" r="1.5" opacity="0.7" />
+      </g>
+    </svg>
+  );
 }

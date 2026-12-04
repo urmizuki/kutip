@@ -1,7 +1,7 @@
 import type { Paste } from "../../logic/types";
 import { COLLECTION, formatRM, formatTime, reminderText, summary, unpaidNames, usePastes } from "../data";
 import { Link, navigate } from "../router";
-import { CopyButton, Icon, In, Notice } from "../ui";
+import { CopyButton, EmptyArt, Icon, In, Notice, Tile } from "../ui";
 
 export default function HomePage() {
   const { pastes, error } = usePastes();
@@ -46,7 +46,7 @@ export default function HomePage() {
           detail={warnings.length
             ? warnings.slice(0, 2).map((w) => w.name).join(", ") + (warnings.length > 2 ? ` and ${warnings.length - 2} more` : "")
             : pastes.length > 1 ? "Nothing changed since the last paste" : "Paste again later to check changes"} />
-        <StatusRow to="/app/history" icon="user" tone="muted" title="Belum bayar" count={unpaid.length}
+        <StatusRow to="/app/history" icon="waiting" tone="muted" title="Belum bayar" count={unpaid.length}
           detail={unpaid.length ? unpaid.slice(0, 3).join(", ") + (unpaid.length > 3 ? ` +${unpaid.length - 3}` : "") : "Everyone has paid"} />
       </In>
 
@@ -68,7 +68,7 @@ export default function HomePage() {
 function StatusRow({ to, icon, tone, title, count, detail }: { to: string; icon: string; tone: "warn" | "ok" | "muted"; title: string; count: number; detail: string }) {
   return (
     <Link to={to} className="a-press flex items-center gap-3.5 px-4 py-4 md:px-5">
-      <span className={`a-pill a-pill-${tone} grid size-10 shrink-0 place-items-center !p-0`}><Icon name={icon} size={18} /></span>
+      <Tile icon={icon} tone={tone} />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold">{title}</span>
         <span className="a-muted block truncate text-[13.5px]">{detail}</span>
@@ -85,7 +85,7 @@ function PasteLine({ paste, n, prev }: { paste: Paste; n: number; prev?: Paste }
   return (
     <li>
       <Link to="/app/history" className="a-press flex items-center gap-3 px-4 py-3.5">
-        <span className="a-soft grid size-10 shrink-0 place-items-center rounded-full"><Icon name="paste" size={18} /></span>
+        <Tile icon="paste" />
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold">Paste #{n}</span>
           <span className="a-muted block text-[13px]">{formatTime(paste.pastedAt)} · {s.names} names</span>
@@ -104,9 +104,10 @@ function PasteLine({ paste, n, prev }: { paste: Paste; n: number; prev?: Paste }
 function Empty() {
   return (
     <In className="a-card p-6 text-center md:p-10">
+      <EmptyArt className="mx-auto mb-6 w-full max-w-[260px]" />
       <h1 className="a-h1">Start with the chain list</h1>
       <p className="a-muted mx-auto mt-3 max-w-[40ch] text-[15px]">Copy the WhatsApp list and paste it here. Kutip reads every name and keeps each paste.</p>
-      <button type="button" className="a-btn a-btn-primary mt-6" onClick={() => navigate("/app/paste")}>Paste your first list</button>
+      <button type="button" className="a-btn a-btn-accent mt-6" onClick={() => navigate("/app/paste")}>Paste your first list</button>
     </In>
   );
 }
