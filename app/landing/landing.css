@@ -17,6 +17,57 @@
   }
 }
 
+/* hero (lg and up): two states. Rest = photo with the card cut by the bottom edge.
+   After the first scroll (data-b): the copy lifts away, a white panel grows from
+   behind the card to fill the screen, the card shrinks with its two side cards, and the heading comes in.
+   Back at the top it reverses after 100ms. Timings: cubic-bezier(.35,0,0,1), 300-1080ms. */
+@media (min-width: 1024px) {
+  .k-hero { --e: cubic-bezier(0.35, 0, 0, 1); --ch: 63svh; --cw: calc(63svh * 720 / 1016); }
+  .k-hero-copy { transition: transform 1000ms var(--e) 100ms, opacity 1000ms var(--e) 100ms; }
+  .k-hero-layer { z-index: 0; }
+  .k-hero-copy { z-index: 1; }
+
+  .k-hero-panel {
+    position: absolute; bottom: 0; left: 50%; width: var(--cw); height: var(--ch); background: #fff; border-radius: 3px 3px 0 0;
+    transform-origin: 50% 100%; transform: translateX(-50%) scale(1);
+    transition: transform 1080ms var(--e) 100ms;
+  }
+  .k-hero-head {
+    top: 10.4svh; opacity: 0; transform: translateY(75px) scale(0.75); pointer-events: none;
+    transition: transform 800ms var(--e) 100ms, opacity 800ms var(--e) 100ms;
+  }
+  .k-hero-group {
+    position: absolute; bottom: 0; left: calc(50% - var(--cw) / 2); width: var(--cw); height: var(--ch);
+    transform-origin: 50% 100%; transition: transform 1080ms var(--e) 100ms;
+  }
+  .k-hero-side {
+    position: absolute; bottom: 5%; width: 90%; height: 90%; opacity: 0;
+    transition: transform 300ms var(--e) 100ms, opacity 300ms var(--e) 100ms;
+  }
+  .k-hero-l { right: 107.75%; transform: translateX(-20%); }
+  .k-hero-r { left: 107.75%; transform: translateX(20%); }
+  .k-hero-frame {
+    position: absolute; inset: 0; overflow: hidden;
+    border: 1px solid rgb(251 248 242 / 0.6); border-bottom-color: transparent;
+    border-radius: 14px 14px 0 0;
+    transition: border-radius 1080ms var(--e) 100ms, border-color 1080ms var(--e) 100ms;
+  }
+  /* the card shows the same photo, lined up with the background */
+  .k-hero-frame > img {
+    position: absolute; bottom: 0; left: calc(var(--cw) / 2 - 50vw); width: 100vw; height: 100svh; max-width: none;
+    object-fit: cover; object-position: 62% 50%;
+    transition: transform 1000ms var(--e) 100ms;
+  }
+
+  .k-hero[data-b] .k-hero-copy { transform: translateY(-49.6svh); opacity: 0; pointer-events: none; transition-delay: 0ms; }
+  .k-hero[data-b] .k-hero-panel { transform: translateX(-50%) scale(var(--sx), 1.6873); transition-delay: 0ms; }
+  .k-hero[data-b] .k-hero-head { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0ms; }
+  .k-hero[data-b] .k-hero-group { transform: translateY(-14svh) scale(0.6329); transition-delay: 0ms; }
+  .k-hero[data-b] .k-hero-side { opacity: 1; transform: none; transition-delay: 0ms; }
+  .k-hero[data-b] .k-hero-frame { border-color: transparent; border-radius: 14px 14px 2.5vh 2.5vh; transition-delay: 0ms; }
+  .k-hero[data-b] .k-hero-frame > img { transform: translateY(18.2svh); transition-delay: 0ms; }
+}
+
 /* frosted glass over a photo */
 .k-glass {
   background: linear-gradient(180deg, rgb(23 20 15 / 0.18), rgb(23 20 15 / 0.5));
@@ -52,5 +103,6 @@
 .k-fade { transition: opacity 0.7s ease; }
 
 @media (prefers-reduced-motion: reduce) {
+  .k-hero * { transition-duration: 1ms !important; transition-delay: 0ms !important; }
   .k-enter, [data-reveal], .k-btn, .k-fade { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
 }

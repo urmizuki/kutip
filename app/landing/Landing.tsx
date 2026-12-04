@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import React, { useEffect, useState, type ReactNode } from "react";
 import "./landing.css";
 
 const APP = "/app";
@@ -94,9 +94,9 @@ function CollectionCard({ club, amount, pill, actions = false, footer = false, c
   );
 }
 
-function PhotoCard({ photo, label, amount, chip }: { photo: string; label: string; amount: string; chip: ReactNode }) {
+function PhotoCard({ photo, label, amount, chip, className = "h-[400px] w-[260px]" }: { photo: string; label: string; amount: string; chip: ReactNode; className?: string }) {
   return (
-    <div className="relative h-[400px] w-[260px] shrink-0 snap-center overflow-hidden rounded-[14px] text-paper">
+    <div className={`relative shrink-0 snap-center overflow-hidden rounded-[14px] text-paper ${className}`}>
       <img src={photo} alt="" className="k-photo absolute inset-0 size-full object-cover" loading="lazy" />
       <div className="absolute inset-0 bg-gradient-to-b from-ink/35 via-ink/5 to-ink/55" />
       <div className="relative mt-20 text-center">
@@ -123,15 +123,24 @@ function useReveal() {
 /* ---------------- sections ---------------- */
 
 function Header() {
+  // over the hero photo the header is light; it hides while scrolling down and comes back on scroll up
   const [onHero, setOnHero] = useState(true);
+  const [hidden, setHidden] = useState(false);
   useEffect(() => {
-    const f = () => setOnHero(window.scrollY < window.innerHeight * 0.85);
+    let last = window.scrollY;
+    const f = () => {
+      const y = window.scrollY;
+      const lg = matchMedia("(min-width: 1024px)").matches;
+      setOnHero(lg ? y <= 0 : y < window.innerHeight * 0.85);
+      setHidden(y > 8 && y > last);
+      last = y;
+    };
     f(); addEventListener("scroll", f, { passive: true });
     return () => removeEventListener("scroll", f);
   }, []);
   const links = [["How it works", "#how"], ["Privacy", "#privacy"], ["Money page", "#money"], ["Team", "#team"]];
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${onHero ? "text-paper" : "border-b border-line bg-paper/90 text-ink backdrop-blur"}`}>
+    <header className={`fixed inset-x-0 top-0 z-50 transition-[color,background-color,transform] duration-300 ${hidden ? "-translate-y-full" : ""} ${onHero ? "text-paper" : "border-b border-line bg-paper/90 text-ink backdrop-blur"}`}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-8 px-5 md:px-8">
         <a href="/" className="shrink-0"><Logo className="h-8 w-auto" /></a>
         <nav className="hidden gap-7 text-[15px] md:flex">
@@ -146,54 +155,99 @@ function Header() {
   );
 }
 
+/* lg and up: the first scroll switches the hero to the "checked" view; back at the top it switches back.
+   Two states with CSS transitions (see .k-hero in landing.css), not scroll-scrubbed. */
+function useHeroState() {
+  const [b, setB] = useState(false);
+  useEffect(() => {
+    const f = () => setB(window.scrollY > 0);
+    f(); addEventListener("scroll", f, { passive: true });
+    return () => removeEventListener("scroll", f);
+  }, []);
+  return b;
+}
+
+const SIDE_KOKO = (
+  <div className="flex items-center gap-3 text-left">
+    <span className="grid size-8 place-items-center rounded-full bg-daun/15 text-daun"><Icon name="check" size={15} /></span>
+    <div className="flex-1"><b className="block text-[13px]">Siti A. · dah bayar</b><small className="text-[11px] text-muted">Today, 21:04</small></div>
+    <b className="text-[13px]">+RM50</b>
+  </div>
+);
+const SIDE_BATCH = (
+  <div className="flex items-center gap-3 text-left">
+    <span className="grid size-8 place-items-center rounded-full bg-sirih/15 text-sirih"><Icon name="alert" size={15} /></span>
+    <div className="flex-1"><b className="block text-[13px]">Name missing · Hakim</b><small className="text-[11px] text-muted">Paste #3 vs #2</small></div>
+    <b className="text-[13px] text-sirih">Check</b>
+  </div>
+);
+
 function Hero() {
+  const b = useHeroState();
+  // the white panel grows from the card's size to cover the whole width
+  const [sx, setSx] = useState(5);
+  useEffect(() => {
+    const f = () => setSx((window.innerWidth + 16) / (window.innerHeight * 0.63 * 720 / 1016));
+    f(); addEventListener("resize", f);
+    return () => removeEventListener("resize", f);
+  }, []);
   return (
-    <section className="relative min-h-[640px] h-[100svh] overflow-hidden bg-ink text-paper">
-      <img src="/landing/hero.webp" alt="A 3D Kutip coin with a tick standing on a school field at sunset"
-        className="k-photo k-hero-photo absolute inset-x-0 bottom-0 h-[58%] w-full object-cover object-[100%_50%] md:inset-0 md:h-full md:object-[62%_50%]" {...{ fetchpriority: "high" }} />
-      <div className="k-hero-shade absolute inset-0" />
-      <div className="relative mx-auto flex h-full max-w-[1200px] flex-col justify-start px-5 pt-28 pb-24 md:justify-center md:px-8 md:pt-24 md:pb-44">
+    <section {...(b ? { "data-b": "" } : {})} style={{ "--sx": sx } as React.CSSProperties}
+      className="k-hero relative h-[100svh] min-h-[640px] overflow-hidden bg-ink text-paper lg:min-h-0">
+      <div className="k-hero-bg absolute inset-0 overflow-hidden">
+        <img src="/landing/hero.webp" alt="A 3D Kutip coin with a tick standing on a school field at sunset"
+          className="k-photo k-hero-photo absolute inset-x-0 bottom-0 h-[58%] w-full object-cover object-[100%_50%] md:inset-0 md:h-full md:object-[62%_50%]" {...{ fetchpriority: "high" }} />
+        <div className="k-hero-shade absolute inset-0" />
+      </div>
+
+      <div className="k-hero-layer absolute inset-0 hidden lg:block">
+        <div className="k-hero-panel" />
+        <div className="k-hero-head absolute inset-x-0 px-8 text-center text-ink">
+          <h2 className="font-serif text-[clamp(2.2rem,3.8vw,3.6rem)] leading-none tracking-[-0.015em]">Your chain list, checked</h2>
+          <p className="mx-auto mt-3 max-w-[72ch] text-[17px] text-ink/75">
+            Members keep copy-pasting in WhatsApp as usual. You paste the latest list once, and Kutip flags missing names, removed ✅ and changed amounts.
+          </p>
+          <div className="mt-5"><Button href={APP}>Try a paste</Button></div>
+        </div>
+        <div className="k-hero-group">
+          <div className="k-hero-side k-hero-l"><PhotoCard photo="/landing/tab-koko.webp" label="Koko club · Dec" amount="RM1,250" chip={SIDE_KOKO} className="size-full" /></div>
+          <div className="k-hero-side k-hero-r"><PhotoCard photo="/landing/tab-batch.webp" label="Batch dinner" amount="RM3,400" chip={SIDE_BATCH} className="size-full" /></div>
+          <div className="k-hero-frame">
+            <img src="/landing/hero.webp" alt="" className="k-photo" />
+            <CollectionCard club="Koko club" amount="RM1,250" pill="25 / 30 dah bayar" footer className="absolute inset-0 rounded-none border-0" />
+          </div>
+        </div>
+      </div>
+
+      <div className="k-hero-copy relative mx-auto flex h-full max-w-[1200px] flex-col justify-start px-5 pt-28 pb-24 md:justify-center md:px-8 md:pt-24 md:pb-44">
         <h1 className="k-enter font-serif text-[clamp(3.4rem,6.2vw,6.6rem)] leading-[0.95] tracking-[-0.02em]">Every RM, checked</h1>
         <p className="k-enter k-enter-2 mt-6 max-w-[30ch] text-lg leading-relaxed text-paper/85">
           Paste the WhatsApp chain list. Kutip reads every name, flags what changed, and shows the group where the money went.
         </p>
         <div className="k-enter k-enter-3 mt-9"><Button href={APP} tone="paper">Paste your list</Button></div>
       </div>
-      <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 lg:block">
-        <CollectionCard club="Koko club" amount="RM1,250" pill="25 / 30 dah bayar" footer
-          className="k-enter k-enter-4 h-[min(400px,58svh)] w-[290px] rounded-b-none border-b-0" />
-      </div>
     </section>
   );
 }
 
+/* phones and tablets: the same "checked" view as a normal section */
 function Checked() {
   return (
-    <section className="bg-white px-5 py-24 text-center md:py-32">
+    <section className="bg-white px-5 py-24 text-center md:py-32 lg:hidden">
       <h2 data-reveal className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Your chain list, checked</h2>
       <p data-reveal="2" className="mx-auto mt-5 max-w-[60ch] text-lg text-ink/80">
         Members keep copy-pasting in WhatsApp as usual. You paste the latest list once, and Kutip flags missing names, removed ✅ and changed amounts.
       </p>
       <div data-reveal="2" className="mt-8"><Button href={APP}>Try a paste</Button></div>
       <div data-reveal="3" className="-mx-5 mt-14 flex snap-x snap-mandatory items-end justify-start gap-4 overflow-x-auto px-5 pb-4 md:justify-center">
-        <PhotoCard photo="/landing/tab-koko.webp" label="Koko club · Dec" amount="RM1,250" chip={
-          <div className="flex items-center gap-3 text-left">
-            <span className="grid size-8 place-items-center rounded-full bg-daun/15 text-daun"><Icon name="check" size={15} /></span>
-            <div className="flex-1"><b className="block text-[13px]">Siti A. · dah bayar</b><small className="text-[11px] text-muted">Today, 21:04</small></div>
-            <b className="text-[13px]">+RM50</b>
-          </div>} />
+        <PhotoCard photo="/landing/tab-koko.webp" label="Koko club · Dec" amount="RM1,250" chip={SIDE_KOKO} />
         <div className="relative h-[440px] w-[290px] shrink-0 snap-center overflow-hidden rounded-[14px] bg-ink">
           <img src="/landing/hero.webp" alt="" className="k-photo absolute inset-0 size-full scale-125 object-cover object-[58%_50%] blur-[2px]" loading="lazy" />
           <div className="absolute inset-0">
             <CollectionCard club="Koko club" amount="RM1,250" pill="25 / 30 dah bayar" footer className="size-full rounded-[14px] border-0" />
           </div>
         </div>
-        <PhotoCard photo="/landing/tab-batch.webp" label="Batch dinner" amount="RM3,400" chip={
-          <div className="flex items-center gap-3 text-left">
-            <span className="grid size-8 place-items-center rounded-full bg-sirih/15 text-sirih"><Icon name="alert" size={15} /></span>
-            <div className="flex-1"><b className="block text-[13px]">Name missing · Hakim</b><small className="text-[11px] text-muted">Paste #3 vs #2</small></div>
-            <b className="text-[13px] text-sirih">Check</b>
-          </div>} />
+        <PhotoCard photo="/landing/tab-batch.webp" label="Batch dinner" amount="RM3,400" chip={SIDE_BATCH} />
       </div>
     </section>
   );
