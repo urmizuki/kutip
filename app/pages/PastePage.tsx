@@ -1,15 +1,29 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { Row } from "../../logic/types";
-import { formatRM, readList, savePaste, summary } from "../data";
+import { COLLECTION, formatRM, readList, savePaste, summary } from "../data";
 import { navigate } from "../router";
 import { SAMPLE_TEXT } from "../sample";
-import { Heading, In, Notice, RowLine, Stat } from "../ui";
+import { Heading, Icon, In, Notice, RowLine } from "../ui";
 
 export default function PastePage() {
   const [text, setText] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  // one tap on phones that allow it; otherwise fall back to the box below
+  async function pasteClipboard() {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t.trim()) { setText(t); setHint(null); return; }
+      setHint("Your clipboard is empty. Copy the list in WhatsApp first.");
+    } catch {
+      setHint("Your browser blocked it. Press and hold the box below, then tap Paste.");
+    }
+    area.current?.focus();
+  }
 
   function read(e: FormEvent) {
     e.preventDefault();
@@ -32,18 +46,71 @@ export default function PastePage() {
   }
 
   if (rows === null) {
+    const lines = text.split("\n").filter((l) => l.trim()).length;
     return (
       <form onSubmit={read}>
-        <Heading sub="Copy the whole list from WhatsApp and paste it here. Kutip reads one line per person.">Paste the chain list</Heading>
+        <Heading sub="Copy the whole list from the WhatsApp group and drop it in. Kutip reads one line per person.">Paste the chain list</Heading>
         {error ? <Notice>{error}</Notice> : null}
-        <In i={1} className="a-card p-3 md:p-4">
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={13} aria-label="The chain list"
-            placeholder={"KUTIPAN KOKO DIS — RM50\n\n1. Siti ✅ 50\n2. Ahmad dah bayar 50\n3. Tan Wei Ling"}
-            className="a-input min-h-[300px] resize-y" />
+
+        <In i={1} className="a-hero flex items-center gap-4 p-4 md:p-5">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full" style={{ background: "color-mix(in srgb, var(--accent) 22%, transparent)", color: "var(--accent)" }}>
+            <Icon name="paste" size={20} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="a-muted block text-[12.5px] uppercase tracking-[0.12em]">{COLLECTION.club}</span>
+            <span className="a-h2 block truncate">{COLLECTION.title}</span>
+          </span>
+          <span className="text-right">
+            <span className="a-num block text-[20px] leading-none">{formatRM(COLLECTION.perHead)}</span>
+            <span className="a-muted text-[12.5px]">seorang</span>
+          </span>
         </In>
-        <In i={2} className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <button type="submit" disabled={!text.trim()} className="a-btn a-btn-primary w-full sm:w-auto">Read list</button>
-          <button type="button" onClick={() => setText(SAMPLE_TEXT)} className="a-btn a-btn-soft w-full sm:w-auto">Use sample list</button>
+
+        {text ? (
+          <In i={2} className="a-card mt-3 overflow-hidden">
+            <div className="flex items-center gap-2 border-b a-line px-4 py-2.5 text-[13px]">
+              <span className="a-pill a-pill-ok">{lines} line{lines === 1 ? "" : "s"}</span>
+              <span className="a-muted">ready to read</span>
+              <button type="button" onClick={() => setText("")} className="a-muted ml-auto font-semibold hover:underline">Clear</button>
+            </div>
+            <textarea ref={area} value={text} onChange={(e) => setText(e.target.value)} rows={12} aria-label="The chain list"
+              className="k-paste block w-full resize-y bg-transparent px-4 py-3 outline-none" />
+          </In>
+        ) : (
+          <In i={2} className="a-card mt-3 p-4 md:p-6">
+            <p className="a-muted mb-3 text-[12.5px] uppercase tracking-[0.12em]">What to copy</p>
+            <ChatBubble />
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              <button type="button" onClick={pasteClipboard} className="a-btn a-btn-accent w-full sm:w-auto">
+                <Icon name="paste" size={17} /> Paste from WhatsApp
+              </button>
+              <button type="button" onClick={() => setText(SAMPLE_TEXT)} className="a-btn a-btn-soft w-full sm:w-auto">Try the sample list</button>
+            </div>
+            {hint ? <p className="a-muted mt-3 text-[13.5px]">{hint}</p> : null}
+            <textarea ref={area} value={text} onChange={(e) => setText(e.target.value)} rows={1} aria-label="The chain list"
+              placeholder="…or paste it here by hand" className="k-paste a-input mt-3 resize-none" />
+          </In>
+        )}
+
+        {text ? (
+          <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+68px)] z-10 mt-4 md:bottom-6">
+            <button type="submit" className="a-btn a-btn-accent w-full shadow-lg sm:w-auto">Read list <Icon name="arrow" size={17} /></button>
+          </div>
+        ) : null}
+
+        <In i={3} as="section" className="mt-8">
+          <h2 className="a-muted mb-1 text-[12.5px] uppercase tracking-[0.12em]">How Kutip reads it</h2>
+          <ul>
+            {HOW.map((h) => (
+              <li key={h.title} className="flex gap-3.5 py-3">
+                <span className="a-soft grid size-9 shrink-0 place-items-center rounded-full"><Icon name={h.icon} size={17} /></span>
+                <span>
+                  <span className="block text-[15px] font-semibold">{h.title}</span>
+                  <span className="a-muted block text-[14px] leading-snug">{h.body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </In>
       </form>
     );
@@ -64,13 +131,19 @@ export default function PastePage() {
         </>
       ) : (
         <>
-          <In i={1} className="a-card grid grid-cols-3 gap-3 p-4 md:p-5">
-            <Stat label="dah bayar" value={`${s.paid}/${s.names}`} tone="ok" />
-            <Stat label="belum" value={s.unpaid} />
-            <Stat label="collected" value={formatRM(s.total)} />
+          {/* a breakdown down one line ending in the total, like a transfer summary */}
+          <In i={1} className="a-hero p-5 md:p-6">
+            <p className="a-muted text-[13px]">Kutip read {s.names} people</p>
+            <ul className="k-ladder my-3">
+              <li><span className="k-dot" style={{ background: "var(--ok)" }} /><span className="flex-1">Dah bayar</span><b className="a-num">{s.paid}</b></li>
+              <li><span className="k-dot" /><span className="flex-1">Belum bayar</span><b className="a-num">{s.unpaid}</b></li>
+              {odd ? <li className="a-warn"><span className="k-dot" style={{ background: "var(--warn)" }} /><span className="flex-1">Ticked, no amount</span><b className="a-num">{odd}</b></li> : null}
+            </ul>
+            <div className="flex items-end justify-between border-t a-line pt-3">
+              <span className="a-muted text-[13px]">Collected</span>
+              <span className="a-num text-[34px] leading-none">{formatRM(s.total)}</span>
+            </div>
           </In>
-          {odd ? <In i={2} className="a-warn mt-3 text-[14px]">{odd} ticked without an amount</In> : null}
-
           <In i={2} className="mt-4">
             <ul className="a-card a-divide overflow-hidden">
               {rows.map((row, i) => <RowLine key={i} n={i + 1} row={row} />)}
@@ -79,11 +152,35 @@ export default function PastePage() {
 
           {/* stays in reach while scrolling a 30-name list */}
           <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+68px)] z-10 mt-4 flex gap-2 md:bottom-6">
-            <button type="button" onClick={save} disabled={busy} className="a-btn a-btn-primary flex-1 shadow-lg sm:flex-none">{busy ? "Saving…" : "Save paste"}</button>
+            <button type="button" onClick={save} disabled={busy} className="a-btn a-btn-accent flex-1 shadow-lg sm:flex-none">{busy ? "Saving…" : "Save paste"}</button>
             <button type="button" onClick={() => setRows(null)} disabled={busy} className="a-btn a-btn-soft shadow-lg">Edit list</button>
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+const HOW = [
+  { icon: "check", title: "Ticks, “dah bayar” or an amount", body: "Any of these counts as paid. A tick with no amount is flagged so you can ask." },
+  { icon: "user", title: "One person per line", body: "Numbers, emoji and the header at the top are fine. Kutip skips them." },
+  { icon: "alert", title: "Changes show up next time", body: "Paste again later and Kutip warns you if a name goes missing or an amount changes." },
+];
+
+/* The chain list as it looks in the group, so the bendahari knows what to copy. */
+function ChatBubble() {
+  return (
+    <div className="k-bubble" aria-hidden="true">
+      <p className="font-bold">KUTIPAN KOKO DIS — RM50</p>
+      <p className="k-bubble-sub">Bayar sebelum 15/12 ya 🙏</p>
+      <ol className="mt-2 space-y-0.5">
+        <li>1. Siti ✅ 50</li>
+        <li>2. Ahmad dah bayar 50</li>
+        <li>3. Tan Wei Ling</li>
+        <li>4. Arjun ✅ 50</li>
+        <li className="k-bubble-more">…</li>
+      </ol>
+      <span className="k-bubble-time">9:41 ✓✓</span>
     </div>
   );
 }

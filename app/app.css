@@ -74,6 +74,7 @@
 .k-app .a-btn:active { transform: translateY(1px) scale(0.98); }
 .k-app .a-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 .k-app .a-btn-primary { background: var(--primary); color: var(--on-primary); }
+.k-app .a-btn-accent { background: var(--accent); color: #17140f; }
 .k-app .a-btn-soft { background: var(--soft); color: var(--on-soft); }
 .k-app .a-btn-line { border: 1px solid var(--line); color: var(--text); }
 .k-app .a-hero .a-btn-soft { background: color-mix(in srgb, var(--on-hero) 12%, transparent); color: var(--on-hero); }
@@ -116,3 +117,25 @@
   .k-app .a-in { animation: none; }
   .k-app .a-btn, .k-app .a-bar > span { transition: none; }
 }
+
+/* ---------------- paste page ---------------- */
+
+.k-app .k-paste { font-size: 14.5px; line-height: 1.65; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* the list as a WhatsApp message: a bubble with a tail and a timestamp */
+.k-app .k-bubble {
+  position: relative; max-width: 300px; padding: 10px 14px 22px; font-size: 14.5px; line-height: 1.5;
+  background: #1f3a2e; color: #eef5ef; border-radius: 4px 14px 14px 14px;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+}
+.k-app .k-bubble::before {
+  content: ""; position: absolute; left: -7px; top: 0; border-top: 10px solid #1f3a2e; border-left: 8px solid transparent;
+}
+.k-app .k-bubble-sub { opacity: 0.75; font-size: 13.5px; }
+.k-app .k-bubble-more { opacity: 0.5; }
+.k-app .k-bubble-time { position: absolute; right: 10px; bottom: 5px; font-size: 11px; opacity: 0.6; }
+
+.k-app .k-ladder { position: relative; display: flex; flex-direction: column; gap: 10px; padding-left: 4px; font-size: 15px; }
+.k-app .k-ladder::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
+.k-app .k-ladder li { position: relative; display: flex; align-items: center; gap: 14px; }
+.k-app .k-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--muted); flex-shrink: 0; box-shadow: 0 0 0 4px var(--hero-b); }
