@@ -260,6 +260,15 @@ function Hero() {
           <div className="k-hero-frame">
             <img src="/landing/hero.webp" alt="" />
             <div className="k-hero-shade" />
+            {/* after the scroll the card turns into its own shot of the coin, like the side cards */}
+            <img src="/landing/hero-card.webp" alt="" className="k-hero-cardimg absolute inset-0 size-full object-cover" />
+            <div className="k-hero-chip absolute inset-x-3 bottom-3 rounded-[10px] bg-paper p-3 text-ink">
+              <div className="flex items-center gap-3 text-left">
+                <span className="grid size-8 place-items-center rounded-full bg-kunyit text-ink"><Icon name="check" size={15} /></span>
+                <div className="flex-1"><b className="block text-[13px]">25 / 30 dah bayar</b><small className="text-[11px] text-muted">Koko club · checked</small></div>
+                <b className="text-[13px]">RM1,250</b>
+              </div>
+            </div>
           </div>
         </div>
       </div>
