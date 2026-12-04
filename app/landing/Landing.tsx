@@ -170,6 +170,7 @@ function Header() {
   // over the hero photo the header is light; it hides while scrolling down and comes back on scroll up
   const [onHero, setOnHero] = useState(true);
   const [hidden, setHidden] = useState(false);
+  const [menu, setMenu] = useState(false); // phones: the nav links drop down from a menu button
   useEffect(() => {
     let last = window.scrollY;
     const f = () => {
@@ -178,24 +179,41 @@ function Header() {
       setOnHero(lg ? y <= 0 : y < window.innerHeight * 0.85);
       // like the original: out of the way inside the hero, and slid up while scrolling down
       setHidden((lg && y > 0 && y < window.innerHeight - 200) || (y > 88 && y > last));
+      if (y > 88 && y > last) setMenu(false);
       last = y;
     };
-    f(); addEventListener("scroll", f, { passive: true });
-    return () => removeEventListener("scroll", f);
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    f(); addEventListener("scroll", f, { passive: true }); addEventListener("keydown", esc);
+    return () => { removeEventListener("scroll", f); removeEventListener("keydown", esc); };
   }, []);
   const links = [["How it works", "#how"], ["Privacy", "#privacy"], ["Money page", "#money"], ["Team", "#team"]];
+  const solid = !onHero || menu;
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-[color,background-color,transform] duration-300 ${hidden ? "-translate-y-full" : ""} ${onHero ? "text-paper" : "border-b border-line bg-paper/90 text-ink backdrop-blur"}`}>
+    <header className={`fixed inset-x-0 top-0 z-50 transition-[color,background-color,transform] duration-300 ${hidden && !menu ? "-translate-y-full" : ""} ${solid ? "border-b border-line bg-paper/95 text-ink backdrop-blur" : "text-paper"}`}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-8 px-5 md:px-8">
         <a href="/" className="shrink-0"><Logo className="h-8 w-auto" /></a>
         <nav className="hidden gap-7 text-[15px] md:flex">
           {links.map(([t, h]) => <a key={h} href={h} className="opacity-90 hover:opacity-100">{t}</a>)}
         </nav>
-        <div className="ml-auto flex items-center gap-5">
-          <a href={REPO} className="hidden text-[15px] opacity-90 hover:opacity-100 sm:block">GitHub</a>
-          <Button href={APP} tone={onHero ? "paper" : "ink"} className="py-2.5">Paste a list</Button>
+        <div className="ml-auto flex items-center gap-3 sm:gap-5">
+          <a href={REPO} className="hidden text-[15px] opacity-90 hover:opacity-100 md:block">GitHub</a>
+          <Button href={APP} tone={solid ? "ink" : "paper"} className="py-2.5">Paste a list</Button>
+          <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="k-menu"
+            aria-label={menu ? "Close menu" : "Open menu"}
+            className="-mr-2 grid size-11 place-items-center rounded-full md:hidden">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              {menu ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
         </div>
       </div>
+      {menu && (
+        <nav id="k-menu" className="border-t border-line px-5 pb-4 md:hidden">
+          {[...links, ["GitHub", REPO]].map(([t, h]) => (
+            <a key={h} href={h} onClick={() => setMenu(false)} className="flex h-12 items-center border-b border-line text-[17px] last:border-0">{t}</a>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }
@@ -260,8 +278,12 @@ function Hero() {
     <section ref={ref} {...(b ? { "data-b": "" } : {})} style={vars as React.CSSProperties}
       className="k-hero relative h-[100svh] min-h-[640px] overflow-hidden bg-ink text-paper lg:min-h-0">
       <div className="k-hero-bg absolute inset-0 overflow-hidden">
-        <img src="/landing/hero.webp" alt="A 3D Kutip coin with a tick standing on a dark desk between matching stacks of coins"
-          className="k-hero-photo absolute inset-x-0 bottom-0 h-[62%] w-full object-cover object-[50%_80%] md:inset-0 md:h-full" {...{ fetchpriority: "high" }} />
+        {/* phones get a portrait render of the same desk scene (Blender scene HeroDeskPhone) */}
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/landing/hero-phone.webp" />
+          <img src="/landing/hero.webp" alt="A 3D Kutip coin with a tick standing on a dark desk between matching stacks of coins"
+            className="k-hero-photo absolute inset-x-0 bottom-0 h-[72%] w-full object-cover object-[50%_45%] md:inset-0 md:h-full" {...{ fetchpriority: "high" }} />
+        </picture>
         <div className="k-hero-shade absolute inset-0" />
       </div>
 
@@ -425,13 +447,14 @@ function Changes() {
   const [tab, setTab] = useState<"Warnings" | "History">("Warnings");
   const warnings = tab === "Warnings";
   return (
-    <section className="relative flex flex-col overflow-hidden bg-ink px-5 py-24 text-paper lg:block lg:h-[100svh] lg:py-0">
+    <section className="relative flex flex-col overflow-hidden bg-ink px-5 pb-12 pt-24 text-paper lg:block lg:h-[100svh] lg:py-0">
       <div data-parallax className={`k-fade pointer-events-none order-2 mx-auto mt-10 flex max-w-[760px] justify-center lg:absolute lg:inset-x-0 lg:-top-[18svh] lg:-bottom-[18svh] lg:mt-0 lg:max-w-none lg:items-center ${warnings ? "" : "lg:opacity-0"}`}>
         <img src="/landing/rack.webp" alt="Four pasted lists in a tray; the newest has two lines marked in red"
           className={`k-fade-edges w-full max-w-[760px] mix-blend-lighten lg:mt-[14svh] lg:w-auto lg:h-[70svh] lg:max-w-none ${warnings ? "" : "hidden lg:block"}`} loading="lazy" />
       </div>
       <div data-fx className="relative order-1 mx-auto flex h-full max-w-[1100px] flex-col items-center text-center lg:justify-between lg:pt-[7svh] lg:pb-[5svh]">
-        <div>
+        {/* phones: the tabs sit right under the button so they stay put when the content below them changes */}
+        <div className="order-1">
           <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">{warnings ? "Catch what changed" : "Keep every paste"}</h2>
           <p className="mx-auto mt-5 max-w-[56ch] text-lg text-paper/85">
             {warnings
@@ -441,8 +464,8 @@ function Changes() {
           <p className="mt-2 text-xs text-paper/60">Every paste is kept, so “my name disappeared” can be checked.</p>
           <div className="mt-7"><Button href={APP} tone="paper">{warnings ? "See the warnings" : "Open history"}</Button></div>
         </div>
-        {!warnings && <div className="mt-10 w-full lg:mt-0"><History /></div>}
-        <div className="mt-8"><Tabs items={["Warnings", "History"] as const} value={tab} onChange={setTab} tone="dark" /></div>
+        {!warnings && <div className="order-3 mt-10 w-full lg:order-2 lg:mt-0"><History /></div>}
+        <div className="order-2 mt-8 lg:order-3"><Tabs items={["Warnings", "History"] as const} value={tab} onChange={setTab} tone="dark" /></div>
       </div>
     </section>
   );
@@ -507,7 +530,7 @@ function NoBank() {
 
 function MoneyPage() {
   return (
-    <section id="money" className="bg-ink px-5 py-24 text-center text-paper md:py-32 lg:flex lg:h-[100svh] lg:flex-col lg:justify-between lg:pt-[7svh] lg:pb-0">
+    <section id="money" className="bg-ink px-5 pb-16 pt-24 text-center text-paper md:py-32 lg:flex lg:h-[100svh] lg:flex-col lg:justify-between lg:pt-[7svh] lg:pb-0">
       <div data-fx>
       <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Show where the RM50 went</h2>
       <p className="mx-auto mt-5 max-w-[60ch] text-lg text-paper/85">
@@ -517,7 +540,7 @@ function MoneyPage() {
       <div className="mt-7"><Button href={APP} tone="paper">Open the money page</Button></div>
       </div>
       <img data-fx src="/landing/coin-stacks.webp" alt="Three stacks of Kutip coins, tallest to shortest, the last topped with a tick coin"
-        className="mx-auto mt-14 w-full max-w-[1100px] rounded-[14px] lg:mt-0 lg:max-w-[830px] lg:rounded-b-none" loading="lazy" />
+        className="mx-auto mt-14 aspect-[3/1] w-full max-w-[1100px] rounded-[14px] object-cover md:aspect-auto lg:mt-0 lg:max-w-[830px] lg:rounded-b-none" loading="lazy" />
     </section>
   );
 }
@@ -573,8 +596,8 @@ function Footer() {
           {cols.map(([title, links]) => (
             <div key={title}>
               <h3 className="text-sm font-semibold">{title}</h3>
-              <ul className="mt-4 space-y-3 text-sm text-paper/70">
-                {links.map(([t, h]) => <li key={t}><a href={h} className="hover:text-paper">{t}</a></li>)}
+              <ul className="mt-2 text-sm text-paper/70 md:mt-4 md:space-y-3">
+                {links.map(([t, h]) => <li key={t}><a href={h} className="inline-flex min-h-11 items-center hover:text-paper md:min-h-0">{t}</a></li>)}
               </ul>
             </div>
           ))}
