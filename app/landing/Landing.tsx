@@ -330,6 +330,22 @@ function Hero() {
 
 /* phones and tablets: the same "checked" view as a normal section */
 function Checked() {
+  // the middle card is the biggest, so the row opens scrolled to it when it doesn't fit the screen
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = row.current; if (!el) return;
+    const centre = () => {
+      const mid = el.children[1] as HTMLElement | undefined;
+      if (!mid || el.scrollWidth <= el.clientWidth) return;
+      const r = el.getBoundingClientRect(), m = mid.getBoundingClientRect();
+      el.scrollLeft += m.left + m.width / 2 - (r.left + r.width / 2);
+    };
+    // phones fire resize when the address bar hides; only re-centre when the width really changes
+    let w = innerWidth;
+    const onResize = () => { if (innerWidth !== w) { w = innerWidth; centre(); } };
+    centre(); addEventListener("resize", onResize);
+    return () => removeEventListener("resize", onResize);
+  }, []);
   return (
     <section className="bg-white px-5 py-24 text-center md:py-32 lg:hidden">
       <h2 data-reveal className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Your chain list, checked</h2>
@@ -337,7 +353,7 @@ function Checked() {
         Members keep copy-pasting in WhatsApp as usual. You paste the latest list once, and Kutip flags missing names, removed ✅ and changed amounts.
       </p>
       <div data-reveal="2" className="mt-8"><Button href={APP}>Try a paste</Button></div>
-      <div data-reveal="3" className="-mx-5 mt-14 flex snap-x snap-mandatory items-end justify-start gap-4 overflow-x-auto px-5 pb-4 md:justify-center">
+      <div ref={row} data-reveal="3" className="-mx-5 mt-14 flex snap-x snap-mandatory items-end justify-start gap-4 overflow-x-auto px-5 pb-4 md:justify-center">
         <PhotoCard photo="/landing/tab-koko.webp" label="Koko club · Dec" amount="RM1,250" chip={SIDE_KOKO} />
         <div className="relative h-[440px] w-[290px] shrink-0 snap-center overflow-hidden rounded-[14px] bg-ink">
           <img src="/landing/hero.webp" alt="" className="absolute inset-0 size-full scale-125 object-cover object-[50%_80%] blur-[2px]" loading="lazy" />
