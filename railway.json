@@ -1,0 +1,21 @@
+# Railway deploys this repo as one service: Express serves the built screens and /api.
+# Docs say so in README.md ("Deployed on Railway as one service").
+#
+# Setup on Railway:
+#   1. New project -> Deploy from GitHub repo (urmizuki/kutip), watch the aqeel/server branch or main.
+#   2. No env vars needed yet; Railway injects PORT and we read it in server/index.ts.
+#   3. Generate a public domain under Settings -> Networking.
+#
+# Data is in memory for now and resets on each deploy/restart.
+# PostgreSQL (DATABASE_URL) comes next; see store.ts.
+
+[build]
+  builder = "NIXPACKS"
+  buildCommand = "npm install && npm run build"
+
+[deploy]
+  startCommand = "npm run start"
+  healthcheckPath = "/api/health"
+  healthcheckTimeout = 60
+  restartPolicyType = "ON_FAILURE"
+  restartPolicyMaxRetries = 3
