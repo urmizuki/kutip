@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import MoneyPage from "../money/MoneyPage";
 import "./app.css";
 import { SAMPLE_MODE, usePastes } from "./data";
@@ -6,8 +6,11 @@ import HistoryPage from "./pages/HistoryPage";
 import HomePage from "./pages/HomePage";
 import PastePage from "./pages/PastePage";
 import WarningsPage from "./pages/WarningsPage";
-import { currentLook, Link, routeFor, usePath, type Route } from "./router";
+import { Link, routeFor, usePath, type Route } from "./router";
 import { Icon, Logo } from "./ui";
+
+// dev only: `vite build` drops this import entirely
+const TweakPanel = import.meta.env.DEV ? lazy(() => import("./TweakPanel")) : null;
 
 const TABS: { to: Route; label: string; short: string; icon: string }[] = [
   { to: "/app", label: "Home", short: "Home", icon: "home" },
@@ -19,7 +22,6 @@ const TABS: { to: Route; label: string; short: string; icon: string }[] = [
 
 export default function App() {
   const route = routeFor(usePath());
-  const look = currentLook();
   const { pastes } = usePastes();
   const warnings = pastes && pastes.length > 1 ? pastes[pastes.length - 1].warnings.length : 0;
 
@@ -28,7 +30,7 @@ export default function App() {
   }, [route]);
 
   return (
-    <div className="k-app md:flex" data-rx={look}>
+    <div className="k-app md:flex">
       <Sidebar route={route} warnings={warnings} />
       <div className="min-w-0 flex-1">
         <TopBar />
@@ -42,6 +44,7 @@ export default function App() {
         </main>
       </div>
       <TabBar route={route} warnings={warnings} />
+      {TweakPanel ? <Suspense fallback={null}><TweakPanel /></Suspense> : null}
     </div>
   );
 }

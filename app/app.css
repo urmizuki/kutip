@@ -1,94 +1,49 @@
-/* Bendahari app look. Three directions share one set of variables, scoped by data-rx on
-   .k-app so they never collide: lejar (the landing page's ledger), wise (soft cards and
-   pill buttons, after the Wise dashboard) and malam (dark, like the landing's feature
-   sections). Pick with ?rx=<slug>; the choice is kept in localStorage. */
+/* Bendahari app look: "Malam", dark like the landing page's feature sections, laid out
+   after a banking dashboard. Every value is a variable so the dev tweak panel
+   (app/TweakPanel.tsx, localhost only) can turn it live. */
 
 .k-app {
-  --bg: #fbf8f2;          /* page */
-  --side: #fbf8f2;        /* desktop sidebar */
-  --surface: #ffffff;     /* cards */
-  --surface-2: #f1ebdf;   /* soft fills: pills, inactive tabs, row tints */
-  --line: #e2dacb;
-  --text: #17140f;
-  --muted: #6b655a;
-  --primary: #17140f;     /* main button */
-  --on-primary: #fbf8f2;
-  --soft: #f1ebdf;        /* secondary button */
-  --on-soft: #17140f;
-  --accent: #f2b632;      /* kunyit: active marks, progress */
-  --ok: #2fa36b;
-  --warn: #e0603a;
-  --amber: #b9821a;
-  --hero: #17140f;        /* the dark summary card */
+  --bg: #17140f;          /* page */
+  --side: #120f0b;        /* desktop sidebar */
+  --surface: #221e17;     /* cards */
+  --surface-2: #2d2820;   /* soft fills: pills, row tints */
+  --line: rgb(251 248 242 / 0.1);
+  --text: #fbf8f2;
+  --muted: #a8a093;
+  --primary: #fbf8f2;     /* main button */
+  --on-primary: #17140f;
+  --soft: rgb(251 248 242 / 0.1);  /* secondary button */
+  --on-soft: #fbf8f2;
+  --accent: #f2b632;      /* kunyit: active marks, progress, the button on the total card */
+  --ok: #4cc38a;
+  --warn: #f07a55;
+  --amber: #f2b632;
+  --hero-a: #3a2f1c;      /* the glowing total card */
+  --hero-b: #1d1912;
+  --hero-angle: 160deg;
+  --hero: linear-gradient(var(--hero-angle), var(--hero-a), var(--hero-b) 70%);
   --on-hero: #fbf8f2;
-  --r-card: 14px;
-  --r-btn: 10px;
+  --r-card: 18px;
+  --r-btn: 999px;
   --r-pill: 999px;
   --card-border: 1px solid var(--line);
-  --shadow: none;
+  --shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
   --h-font: var(--font-serif);
   --h-weight: 400;
   --h-track: -0.01em;
-  --h-size: clamp(2rem, 7vw, 2.6rem);
+  --h-size: clamp(2.1rem, 8vw, 2.8rem);
   --num-font: var(--font-sans);
   --num-weight: 600;
-  --gap: 16px;
+  --gap: 14px;
   --ease: cubic-bezier(0.35, 0, 0, 1);
-  --rise: 14px;
+  --rise: 20px;
+  --rise-ms: 700ms;
+  --stagger: 70ms;
 
   background: var(--bg);
   color: var(--text);
   min-height: 100svh;
-}
-
-.k-app[data-rx="wise"] {
-  --bg: #ffffff;
-  --side: #ffffff;
-  --surface: #f4f2ee;
-  --surface-2: #e9e6df;
-  --line: #e9e6df;
-  --muted: #5f5a52;
-  --primary: #f2b632;
-  --on-primary: #17140f;
-  --soft: #fbeed0;
-  --on-soft: #17140f;
-  --hero: #f4f2ee;
-  --on-hero: #17140f;
-  --r-card: 24px;
-  --r-btn: 999px;
-  --card-border: 0;
-  --h-font: var(--font-sans);
-  --h-weight: 600;
-  --h-track: -0.025em;
-  --h-size: clamp(1.7rem, 6vw, 2.1rem);
-  --num-weight: 700;
-  --gap: 20px;
-  --rise: 10px;
-}
-
-.k-app[data-rx="malam"] {
-  --bg: #17140f;
-  --side: #120f0b;
-  --surface: #221e17;
-  --surface-2: #2d2820;
-  --line: rgb(251 248 242 / 0.1);
-  --text: #fbf8f2;
-  --muted: #a8a093;
-  --primary: #fbf8f2;
-  --on-primary: #17140f;
-  --soft: rgb(251 248 242 / 0.1);
-  --on-soft: #fbf8f2;
-  --ok: #4cc38a;
-  --warn: #f07a55;
-  --amber: #f2b632;
-  --hero: linear-gradient(160deg, #3a2f1c, #1d1912 70%);
-  --on-hero: #fbf8f2;
-  --r-card: 18px;
-  --r-btn: 999px;
-  --shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
-  --h-size: clamp(2.1rem, 8vw, 2.8rem);
-  --gap: 14px;
-  --rise: 20px;
+  color-scheme: dark;
 }
 
 /* ---------------- pieces ---------------- */
@@ -98,7 +53,6 @@
   font-size: var(--h-size); line-height: 1.05;
 }
 .k-app .a-h2 { font-family: var(--h-font); font-weight: var(--h-weight); letter-spacing: var(--h-track); font-size: 1.35rem; line-height: 1.15; }
-.k-app[data-rx="wise"] .a-h2 { font-size: 1.15rem; }
 .k-app .a-num { font-family: var(--num-font); font-weight: var(--num-weight); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .k-app .a-muted { color: var(--muted); }
 .k-app .a-ok { color: var(--ok); }
@@ -109,7 +63,6 @@
 .k-app .a-line { border-color: var(--line); }
 .k-app .a-divide > * + * { border-top: 1px solid var(--line); }
 .k-app .a-hero { background: var(--hero); color: var(--on-hero); border-radius: var(--r-card); box-shadow: var(--shadow); }
-.k-app[data-rx="wise"] .a-hero .a-muted { color: #5f5a52; }
 .k-app .a-hero .a-muted { color: color-mix(in srgb, var(--on-hero) 65%, transparent); }
 
 .k-app .a-btn {
@@ -124,9 +77,7 @@
 .k-app .a-btn-soft { background: var(--soft); color: var(--on-soft); }
 .k-app .a-btn-line { border: 1px solid var(--line); color: var(--text); }
 .k-app .a-hero .a-btn-soft { background: color-mix(in srgb, var(--on-hero) 12%, transparent); color: var(--on-hero); }
-.k-app[data-rx="wise"] .a-hero .a-btn-soft { background: #fbeed0; color: #17140f; }
 .k-app .a-hero .a-btn-primary { background: var(--accent); color: #17140f; }
-.k-app[data-rx="lejar"] .a-hero .a-btn-primary, .k-app:not([data-rx]) .a-hero .a-btn-primary { background: #fbf8f2; color: #17140f; }
 
 .k-app .a-pill { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-pill); padding: 2px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .k-app .a-pill-ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
@@ -157,7 +108,7 @@
 
 /* motion: content rises in on each screen, after the original's easing */
 @keyframes a-rise { from { opacity: 0; transform: translateY(var(--rise)); } to { opacity: 1; transform: none; } }
-.k-app .a-in { animation: a-rise 700ms var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms + 60ms); }
+.k-app .a-in { animation: a-rise var(--rise-ms) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--stagger) + 60ms); }
 .k-app .a-press { transition: background-color 0.18s ease; }
 .k-app .a-press:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
 

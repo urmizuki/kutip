@@ -46,17 +46,3 @@ export function Link({ to, children, className = "", ...rest }: {
     </a>
   );
 }
-
-/* The app's look: ?rx=lejar|wise|malam, remembered on this device. */
-export const LOOKS = ["lejar", "wise", "malam"] as const;
-export type Look = (typeof LOOKS)[number];
-
-export function currentLook(): Look {
-  const q = new URLSearchParams(window.location.search).get("rx");
-  if (q && (LOOKS as readonly string[]).includes(q)) {
-    try { localStorage.setItem("kutip.rx", q); } catch { /* private mode */ }
-    return q as Look;
-  }
-  const saved = (() => { try { return localStorage.getItem("kutip.rx"); } catch { return null; } })();
-  return saved && (LOOKS as readonly string[]).includes(saved) ? (saved as Look) : "lejar";
-}
