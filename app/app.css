@@ -1,0 +1,181 @@
+/* Bendahari app look: "Malam", dark like the landing page's feature sections, laid out
+   after a banking dashboard. Every value is a variable so the dev tweak panel
+   (app/TweakPanel.tsx, localhost only) can turn it live. */
+
+.k-app {
+  --bg: #17140f;          /* page */
+  --side: #120f0b;        /* desktop sidebar */
+  --surface: #221e17;     /* cards */
+  --surface-2: #2d2820;   /* soft fills: pills, row tints */
+  --line: rgb(251 248 242 / 0.1);
+  --text: #fbf8f2;
+  --muted: #a8a093;
+  --primary: #fbf8f2;     /* main button */
+  --on-primary: #17140f;
+  --soft: rgb(251 248 242 / 0.1);  /* secondary button */
+  --on-soft: #fbf8f2;
+  --accent: #f2b632;      /* kunyit: active marks, progress, the button on the total card */
+  --ok: #4cc38a;
+  --warn: #f07a55;
+  --amber: #f2b632;
+  --hero-a: #3a2f1c;      /* the glowing total card */
+  --hero-b: #1d1912;
+  --hero-angle: 160deg;
+  --hero: linear-gradient(var(--hero-angle), var(--hero-a), var(--hero-b) 70%);
+  --on-hero: #fbf8f2;
+  --r-card: 18px;
+  --r-btn: 999px;
+  --r-pill: 999px;
+  --card-border: 1px solid var(--line);
+  --shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
+  --h-font: var(--font-serif);
+  --h-weight: 400;
+  --h-track: -0.01em;
+  --h-size: clamp(2.1rem, 8vw, 2.8rem);
+  --num-font: var(--font-sans);
+  --num-weight: 600;
+  --gap: 14px;
+  --ease: cubic-bezier(0.35, 0, 0, 1);
+  --rise: 20px;
+  --rise-ms: 700ms;
+  --stagger: 70ms;
+
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100svh;
+  color-scheme: dark;
+}
+
+/* ---------------- pieces ---------------- */
+
+.k-app .a-h1 {
+  font-family: var(--h-font); font-weight: var(--h-weight); letter-spacing: var(--h-track);
+  font-size: var(--h-size); line-height: 1.05;
+}
+.k-app .a-h2 { font-family: var(--h-font); font-weight: var(--h-weight); letter-spacing: var(--h-track); font-size: 1.35rem; line-height: 1.15; }
+.k-app .a-num { font-family: var(--num-font); font-weight: var(--num-weight); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.k-app .a-muted { color: var(--muted); }
+.k-app .a-ok { color: var(--ok); }
+.k-app .a-warn { color: var(--warn); }
+
+.k-app .a-card { background: var(--surface); border: var(--card-border); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.k-app .a-soft { background: var(--surface-2); }
+.k-app .a-line { border-color: var(--line); }
+.k-app .a-divide > * + * { border-top: 1px solid var(--line); }
+.k-app .a-hero { background: var(--hero); color: var(--on-hero); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.k-app .a-hero .a-muted { color: color-mix(in srgb, var(--on-hero) 65%, transparent); }
+
+.k-app .a-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  padding: 0 20px; border-radius: var(--r-btn); font-size: 15px; font-weight: 600;
+  transition: transform 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+}
+.k-app .a-btn:hover { transform: translateY(-1px); }
+.k-app .a-btn:active { transform: translateY(1px) scale(0.98); }
+.k-app .a-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.k-app .a-btn-primary { background: var(--primary); color: var(--on-primary); }
+.k-app .a-btn-accent { background: var(--accent); color: #17140f; }
+.k-app .a-btn-soft { background: var(--soft); color: var(--on-soft); }
+.k-app .a-btn-line { border: 1px solid var(--line); color: var(--text); }
+.k-app .a-hero .a-btn-soft { background: color-mix(in srgb, var(--on-hero) 12%, transparent); color: var(--on-hero); }
+.k-app .a-hero .a-btn-primary { background: var(--accent); color: #17140f; }
+
+.k-app .a-pill { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-pill); padding: 2px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.k-app .a-pill-ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.k-app .a-pill-warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+.k-app .a-pill-amber { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--amber); }
+.k-app .a-pill-muted { background: var(--surface-2); color: var(--muted); }
+
+.k-app .a-input {
+  width: 100%; border-radius: calc(var(--r-card) - 4px); border: 1px solid var(--line); background: var(--bg);
+  color: var(--text); padding: 12px 14px; font-size: 15px; line-height: 1.6; outline: none;
+}
+.k-app .a-input:focus { border-color: var(--text); }
+.k-app .a-input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+
+.k-app .a-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--on-hero) 14%, transparent); overflow: hidden; }
+.k-app .a-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 1080ms var(--ease) 100ms; }
+
+/* icon tiles: a soft squircle lit in the icon's tone */
+.k-app .a-tile {
+  --t: var(--muted);
+  display: grid; place-items: center; border-radius: 13px; color: var(--t);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--t) 22%, transparent), color-mix(in srgb, var(--t) 7%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 20%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.k-app .a-tile-warn { --t: var(--warn); }
+.k-app .a-tile-ok { --t: var(--ok); }
+.k-app .a-tile-amber { --t: var(--accent); }
+.k-app .a-tile-muted { --t: #cfc6b6; }
+
+/* navigation */
+.k-app .a-side { background: var(--side); border-right: 1px solid var(--line); }
+.k-app .a-nav { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); font-weight: 500; color: var(--muted); }
+.k-app .a-nav:hover { color: var(--text); }
+.k-app .a-nav[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+.k-app .a-tabbar { background: var(--side); border-top: 1px solid var(--line); }
+/* page text fades out above the bar instead of running into it */
+.k-app .a-tabbar::before { content: ""; position: absolute; inset: auto 0 100% 0; height: 28px; background: linear-gradient(transparent, var(--side)); pointer-events: none; }
+.k-app .a-tab { color: var(--muted); transition: color 0.18s ease; }
+.k-app .a-tab-pill { transition: background-color 0.25s var(--ease); }
+.k-app .a-tab[aria-current="page"] { color: var(--text); }
+.k-app .a-tab[aria-current="page"] .a-tab-pill { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.k-app .a-count { background: var(--warn); color: #17140f; box-shadow: 0 0 0 2px var(--side); }
+
+/* motion: content rises in on each screen, after the original's easing */
+@keyframes a-rise { from { opacity: 0; transform: translateY(var(--rise)); } to { opacity: 1; transform: none; } }
+.k-app .a-in { animation: a-rise var(--rise-ms) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--stagger) + 60ms); }
+.k-app .a-press { transition: background-color 0.18s ease; }
+.k-app .a-press:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .k-app .a-in { animation: none; }
+  .k-app .a-btn, .k-app .a-bar > span { transition: none; }
+}
+
+/* ---------------- paste page ---------------- */
+
+.k-app .k-paste { font-size: 14.5px; line-height: 1.65; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* the list as a WhatsApp message: a bubble with a tail and a timestamp */
+.k-app .k-bubble {
+  position: relative; max-width: 300px; padding: 10px 14px 22px; font-size: 14.5px; line-height: 1.5;
+  background: #1f3a2e; color: #eef5ef; border-radius: 4px 14px 14px 14px;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+}
+.k-app .k-bubble::before {
+  content: ""; position: absolute; left: -7px; top: 0; border-top: 10px solid #1f3a2e; border-left: 8px solid transparent;
+}
+.k-app .k-bubble-sub { opacity: 0.75; font-size: 13.5px; }
+.k-app .k-bubble-more { opacity: 0.5; }
+.k-app .k-bubble-time { position: absolute; right: 10px; bottom: 5px; font-size: 11px; opacity: 0.6; }
+
+.k-app .k-ladder { position: relative; display: flex; flex-direction: column; gap: 10px; padding-left: 4px; font-size: 15px; }
+.k-app .k-ladder::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
+.k-app .k-ladder li { position: relative; display: flex; align-items: center; gap: 14px; }
+.k-app .k-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--muted); flex-shrink: 0; box-shadow: 0 0 0 4px var(--hero-b); }
+
+/* ---------------- launch splash (app/Splash.tsx) ----------------
+   Timing measured at 30fps from a reference splash: hero 1 -> 0.6 in 600ms (40% done by 100ms),
+   back layer 130-600ms, wordmark 500-800ms, then hold. */
+.k-splash {
+  --sp-ease: cubic-bezier(0.15, 0.75, 0.25, 1);
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 6svh; background: #17140f; cursor: pointer;
+  animation: k-sp-out 250ms ease-in 1250ms both;
+}
+.k-splash-word { width: 132px; height: auto; opacity: 0; animation: k-sp-fade 300ms ease-out 500ms both; }
+.k-splash-stage { position: relative; width: min(86vw, 380px); aspect-ratio: 360 / 300; }
+.k-splash-back { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: k-sp-fade 470ms ease-out 130ms both; }
+.k-splash-coin {
+  position: absolute; left: 50%; bottom: 12%; width: 70%; height: auto; margin-left: -35%;
+  transform-origin: 50% 100%; animation: k-sp-shrink 600ms var(--sp-ease) both;
+}
+@keyframes k-sp-shrink { from { transform: scale(1); } to { transform: scale(0.6); } }
+@keyframes k-sp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes k-sp-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .k-splash-coin { animation: none; transform: scale(0.6); }
+  .k-splash-word, .k-splash-back { animation: none; opacity: 1; }
+  .k-splash { animation: k-sp-out 200ms ease-in 300ms both; }
+}
