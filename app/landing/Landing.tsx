@@ -120,6 +120,50 @@ function useReveal() {
   }, []);
 }
 
+/* Feature sections: their heading, text and buttons (data-fx) fade in while at least 20% of the
+   section is on screen and fade out again when it leaves, like the original page. */
+function useSectionFade() {
+  useEffect(() => {
+    const els = [...document.querySelectorAll<HTMLElement>("[data-fx]")];
+    const bySection = new Map<Element, HTMLElement[]>();
+    for (const el of els) {
+      const s = el.closest("section") ?? el;
+      bySection.set(s, [...(bySection.get(s) ?? []), el]);
+    }
+    const io = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        const need = Math.min(0.2 * en.boundingClientRect.height, 0.5 * window.innerHeight);
+        const on = en.isIntersecting && en.intersectionRect.height >= need;
+        bySection.get(en.target)?.forEach((el) => el.classList.toggle("is-on", on));
+      }
+    }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+    bySection.forEach((_, s) => io.observe(s));
+    return () => io.disconnect();
+  }, []);
+}
+
+/* Background media (data-parallax) drifts at 1/6 of the scroll, 0 when its section is centred. */
+function useParallax() {
+  useEffect(() => {
+    const els = [...document.querySelectorAll<HTMLElement>("[data-parallax]")];
+    let raf = 0;
+    const lg = matchMedia("(min-width: 1024px)");
+    const update = () => {
+      raf = 0;
+      for (const el of els) {
+        if (!lg.matches) { el.style.transform = ""; continue; }
+        const r = el.parentElement!.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) continue;
+        const ty = (window.innerHeight / 2 - (r.top + r.height / 2)) / 6;
+        el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0)`;
+      }
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update(); addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll);
+    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); cancelAnimationFrame(raf); };
+  }, []);
+}
+
 /* ---------------- sections ---------------- */
 
 function Header() {
@@ -132,7 +176,8 @@ function Header() {
       const y = window.scrollY;
       const lg = matchMedia("(min-width: 1024px)").matches;
       setOnHero(lg ? y <= 0 : y < window.innerHeight * 0.85);
-      setHidden(y > 8 && y > last);
+      // like the original: out of the way inside the hero, and slid up while scrolling down
+      setHidden((lg && y > 0 && y < window.innerHeight - 200) || (y > 88 && y > last));
       last = y;
     };
     f(); addEventListener("scroll", f, { passive: true });
@@ -305,18 +350,20 @@ function PasteList() {
   const names = Object.keys(CLUBS) as Club[];
   return (
     <section id="how" className="relative min-h-[760px] overflow-hidden bg-ink py-24 text-paper md:h-[100svh] md:py-0">
-      {names.map((n) => (
-        <img key={n} src={CLUBS[n].photo} alt="" loading="lazy"
-          className={`k-photo k-fade absolute inset-0 size-full object-cover ${n === club ? "opacity-100" : "opacity-0"}`} />
-      ))}
+      <div data-parallax className="absolute inset-x-0 -top-[18svh] -bottom-[18svh]">
+        {names.map((n) => (
+          <img key={n} src={CLUBS[n].photo} alt="" loading="lazy"
+            className={`k-photo k-fade absolute inset-0 size-full object-cover ${n === club ? "opacity-100" : "opacity-0"}`} />
+        ))}
+      </div>
       <div className="absolute inset-0 bg-gradient-to-b from-ink/55 via-ink/10 to-ink/55" />
-      <div className="relative mx-auto flex h-full max-w-[1200px] flex-col items-center justify-center px-5 text-center">
-        <h2 data-reveal className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Paste the list, get a clean table</h2>
-        <p data-reveal="2" className="mt-5 max-w-[56ch] text-lg text-paper/90">
+      <div data-fx className="relative mx-auto flex h-full max-w-[1200px] flex-col items-center justify-center px-5 text-center">
+        <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Paste the list, get a clean table</h2>
+        <p className="mt-5 max-w-[56ch] text-lg text-paper/90">
           One line per person. Kutip reads the name, the ✅ or “dah”, and the amount, then lets you check the table before it saves.
         </p>
-        <p data-reveal="2" className="mt-2 text-xs text-paper/70">Example clubs and amounts, for illustration.</p>
-        <div data-reveal="2" className="mt-7"><Button href={APP} tone="paper">See how it reads</Button></div>
+        <p className="mt-2 text-xs text-paper/70">Example clubs and amounts, for illustration.</p>
+        <div className="mt-7"><Button href={APP} tone="paper">See how it reads</Button></div>
         <CollectionCard club={club} amount={CLUBS[club].amount} pill={CLUBS[club].paid} actions className="mt-10 h-[290px] w-[290px]" />
         <div className="mt-8"><Tabs items={names} value={club} onChange={setClub} tone="dark" /></div>
       </div>
@@ -347,21 +394,23 @@ function Changes() {
   const [tab, setTab] = useState<"Warnings" | "History">("Warnings");
   const warnings = tab === "Warnings";
   return (
-    <section className="bg-ink px-5 py-24 text-paper md:py-32">
-      <div className="mx-auto max-w-[1100px] text-center">
-        <h2 data-reveal className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">{warnings ? "Catch what changed" : "Keep every paste"}</h2>
-        <p data-reveal="2" className="mx-auto mt-5 max-w-[56ch] text-lg text-paper/85">
-          {warnings
-            ? "Repaste the newest list. Kutip compares it with the last one: a name gone, a ✅ removed, an amount changed, a name twice."
-            : "Each paste is saved with its time. Scroll back to see who was on the list, and when."}
-        </p>
-        <p data-reveal="2" className="mt-2 text-xs text-paper/60">Every paste is kept, so “my name disappeared” can be checked.</p>
-        <div data-reveal="2" className="mt-7"><Button href={APP} tone="paper">{warnings ? "See the warnings" : "Open history"}</Button></div>
-        <div className="mt-12 flex min-h-[340px] items-center justify-center">
-          {warnings
-            ? <img src="/landing/rack.webp" alt="Four pasted lists in a tray; the newest has two lines marked in red" className="k-fade-edges w-full max-w-[760px] mix-blend-lighten" loading="lazy" />
-            : <History />}
+    <section className="relative flex flex-col overflow-hidden bg-ink px-5 py-24 text-paper lg:block lg:h-[100svh] lg:py-0">
+      <div data-parallax className={`k-fade pointer-events-none order-2 mx-auto mt-10 flex max-w-[760px] justify-center lg:absolute lg:inset-x-0 lg:-top-[18svh] lg:-bottom-[18svh] lg:mt-0 lg:max-w-none lg:items-center ${warnings ? "" : "lg:opacity-0"}`}>
+        <img src="/landing/rack.webp" alt="Four pasted lists in a tray; the newest has two lines marked in red"
+          className={`k-fade-edges w-full max-w-[760px] mix-blend-lighten lg:mt-[14svh] lg:w-auto lg:h-[70svh] lg:max-w-none ${warnings ? "" : "hidden lg:block"}`} loading="lazy" />
+      </div>
+      <div data-fx className="relative order-1 mx-auto flex h-full max-w-[1100px] flex-col items-center text-center lg:justify-between lg:pt-[7svh] lg:pb-[5svh]">
+        <div>
+          <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">{warnings ? "Catch what changed" : "Keep every paste"}</h2>
+          <p className="mx-auto mt-5 max-w-[56ch] text-lg text-paper/85">
+            {warnings
+              ? "Repaste the newest list. Kutip compares it with the last one: a name gone, a ✅ removed, an amount changed, a name twice."
+              : "Each paste is saved with its time. Scroll back to see who was on the list, and when."}
+          </p>
+          <p className="mt-2 text-xs text-paper/60">Every paste is kept, so “my name disappeared” can be checked.</p>
+          <div className="mt-7"><Button href={APP} tone="paper">{warnings ? "See the warnings" : "Open history"}</Button></div>
         </div>
+        {!warnings && <div className="mt-10 w-full lg:mt-0"><History /></div>}
         <div className="mt-8"><Tabs items={["Warnings", "History"] as const} value={tab} onChange={setTab} tone="dark" /></div>
       </div>
     </section>
@@ -372,14 +421,14 @@ function Ilmu() {
   const lines = [["siti (dah bayar) 50 🙏", "ml-0"], ["Amir - RM 50 ✅✅", "ml-6"], ["aiman dh transfer smlm", "-ml-2"]];
   const rows = [["Siti", "RM50"], ["Amir", "RM50"], ["Aiman", "RM ?"]];
   return (
-    <section className="border-t border-paper/10 bg-ink px-5 py-24 text-paper md:py-32">
-      <div className="mx-auto max-w-[1100px] text-center">
-        <h2 data-reveal className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Messy lines? ILMU reads them</h2>
-        <p data-reveal="2" className="mx-auto mt-5 max-w-[58ch] text-lg text-paper/85">
+    <section className="border-t border-paper/10 bg-ink px-5 py-24 text-paper md:py-32 lg:flex lg:h-[100svh] lg:items-center lg:py-0">
+      <div data-fx className="mx-auto w-full max-w-[1100px] text-center">
+        <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Messy lines? ILMU reads them</h2>
+        <p className="mx-auto mt-5 max-w-[58ch] text-lg text-paper/85">
           When a line doesn’t fit the pattern, Kutip sends only that text to the ILMU model to tidy it. You check every suggestion before it counts.
         </p>
-        <div data-reveal="2" className="mt-7"><Button href="#how" tone="paper">How it works</Button></div>
-        <div data-reveal="3" className="mt-14 grid items-center gap-8 md:grid-cols-[1fr_auto_1fr]">
+        <div className="mt-7"><Button href="#how" tone="paper">How it works</Button></div>
+        <div className="mt-14 grid items-center gap-8 md:grid-cols-[1fr_auto_1fr] lg:mt-10">
           <div className="flex flex-col items-center gap-4 md:items-end">
             {lines.map(([t, m]) => (
               <div key={t} className={`w-fit rounded-[16px] rounded-bl-[4px] bg-[#e9efe9] px-5 py-3 text-left text-ink shadow-lg ${m}`}>
@@ -409,17 +458,17 @@ function Ilmu() {
 
 function NoBank() {
   return (
-    <section id="privacy" className="bg-paper px-5 py-24 md:py-32">
-      <div className="mx-auto grid max-w-[1100px] items-center gap-12 md:grid-cols-2">
+    <section id="privacy" className="bg-paper px-5 py-24 md:py-32 lg:flex lg:h-[100svh] lg:items-center lg:py-0">
+      <div data-fx className="mx-auto grid w-full max-w-[1100px] items-center gap-12 md:grid-cols-2">
         <div>
-          <h2 data-reveal className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">No bank details. Ever.</h2>
-          <p data-reveal="2" className="mt-5 max-w-[46ch] text-lg text-ink/80">
+          <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">No bank details. Ever.</h2>
+          <p className="mt-5 max-w-[46ch] text-lg text-ink/80">
             Kutip never asks for bank screenshots, account numbers or IC numbers. It works from names on a list and shop receipts, nothing else.
           </p>
-          <div data-reveal="2" className="mt-8"><Button href="#how">How it works</Button></div>
+          <div className="mt-8"><Button href="#how">How it works</Button></div>
         </div>
-        <img data-reveal="3" src="/landing/glass-coin.webp" alt="A Kutip coin sealed inside a block of frosted glass"
-          className="mx-auto aspect-[3/4] w-full max-w-[420px] rounded-[14px] object-cover" loading="lazy" />
+        <img src="/landing/glass-coin.webp" alt="A Kutip coin sealed inside a block of frosted glass"
+          className="mx-auto aspect-[3/4] w-full max-w-[420px] rounded-[14px] object-cover lg:h-[78svh] lg:w-auto lg:max-w-none" loading="lazy" />
       </div>
     </section>
   );
@@ -427,15 +476,17 @@ function NoBank() {
 
 function MoneyPage() {
   return (
-    <section id="money" className="bg-ink px-5 py-24 text-center text-paper md:py-32">
-      <h2 data-reveal className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Show where the RM50 went</h2>
-      <p data-reveal="2" className="mx-auto mt-5 max-w-[60ch] text-lg text-paper/85">
+    <section id="money" className="bg-ink px-5 py-24 text-center text-paper md:py-32 lg:flex lg:h-[100svh] lg:flex-col lg:justify-between lg:pt-[7svh] lg:pb-0">
+      <div data-fx>
+      <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Show where the RM50 went</h2>
+      <p className="mx-auto mt-5 max-w-[60ch] text-lg text-paper/85">
         Set the target, log sponsors and spending from shop receipts, and track claims owed back. Share a read-only page with totals, without names or receipt photos.
       </p>
-      <p data-reveal="2" className="mt-2 text-xs text-paper/60">Receipt photos and member names stay with the bendahari.</p>
-      <div data-reveal="2" className="mt-7"><Button href={APP} tone="paper">Open the money page</Button></div>
-      <img data-reveal="3" src="/landing/coin-stacks.webp" alt="Three stacks of Kutip coins, tallest to shortest, the last topped with a tick coin"
-        className="mx-auto mt-14 w-full max-w-[1100px] rounded-[14px]" loading="lazy" />
+      <p className="mt-2 text-xs text-paper/60">Receipt photos and member names stay with the bendahari.</p>
+      <div className="mt-7"><Button href={APP} tone="paper">Open the money page</Button></div>
+      </div>
+      <img data-fx src="/landing/coin-stacks.webp" alt="Three stacks of Kutip coins, tallest to shortest, the last topped with a tick coin"
+        className="mx-auto mt-14 w-full max-w-[1100px] rounded-[14px] lg:mt-0 lg:max-w-[830px] lg:rounded-b-none" loading="lazy" />
     </section>
   );
 }
@@ -510,6 +561,8 @@ function Footer() {
 
 export default function Landing() {
   useReveal();
+  useSectionFade();
+  useParallax();
   return (
     <>
       <Header />

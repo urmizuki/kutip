@@ -28,9 +28,10 @@
   .k-hero-copy { z-index: 1; }
 
   .k-hero-panel {
-    position: absolute; bottom: 0; left: 50%; width: var(--cw); height: var(--ch); background: #fff; border-radius: 3px 3px 0 0;
-    transform-origin: 50% 100%; transform: translateX(-50%) scale(1);
-    transition: transform 1080ms var(--e) 100ms;
+    position: absolute; bottom: 0; left: 50%; width: var(--cw); height: var(--ch); background: #fff; border-radius: 14px 14px 0 0;
+    /* at rest it sits just inside the card so no white shows around it */
+    transform-origin: 50% 100%; transform: translateX(-50%) scale(0.96);
+    transition: transform 1080ms var(--e) 100ms, border-radius 1080ms var(--e) 100ms;
   }
   .k-hero-head {
     top: 10.4svh; opacity: 0; transform: translateY(75px) scale(0.75); pointer-events: none;
@@ -60,7 +61,7 @@
   }
 
   .k-hero[data-b] .k-hero-copy { transform: translateY(-49.6svh); opacity: 0; pointer-events: none; transition-delay: 0ms; }
-  .k-hero[data-b] .k-hero-panel { transform: translateX(-50%) scale(var(--sx), 1.6873); transition-delay: 0ms; }
+  .k-hero[data-b] .k-hero-panel { transform: translateX(-50%) scale(var(--sx), 1.6873); border-radius: 3px 3px 0 0; transition-delay: 0ms; }
   .k-hero[data-b] .k-hero-head { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0ms; }
   .k-hero[data-b] .k-hero-group { transform: translateY(-14svh) scale(0.6329); transition-delay: 0ms; }
   .k-hero[data-b] .k-hero-side { opacity: 1; transform: none; transition-delay: 0ms; }
@@ -94,6 +95,11 @@
 [data-reveal="2"] { transition-delay: 0.1s; }
 [data-reveal="3"] { transition-delay: 0.2s; }
 
+/* feature-section overlays fade in and out (useSectionFade) */
+[data-fx] { opacity: 0; transition: opacity 300ms ease-in-out; }
+[data-fx].is-on { opacity: 1; }
+[data-parallax] { will-change: transform; }
+
 /* buttons step on hover and press on click */
 .k-btn { transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease; }
 .k-btn:hover { transform: translateY(-1px); }
@@ -104,5 +110,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .k-hero * { transition-duration: 1ms !important; transition-delay: 0ms !important; }
-  .k-enter, [data-reveal], .k-btn, .k-fade { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+  .k-enter, [data-reveal], [data-fx], .k-btn, .k-fade { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
 }
