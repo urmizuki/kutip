@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import MoneyPage from "../money/MoneyPage";
 import "./app.css";
 import { SAMPLE_MODE, usePastes } from "./data";
+import Splash from "./Splash";
 import HistoryPage from "./pages/HistoryPage";
 import HomePage from "./pages/HomePage";
 import PastePage from "./pages/PastePage";
@@ -44,6 +45,7 @@ export default function App() {
         </main>
       </div>
       <TabBar route={route} warnings={warnings} />
+      <Splash />
       {TweakPanel ? <Suspense fallback={null}><TweakPanel /></Suspense> : null}
     </div>
   );

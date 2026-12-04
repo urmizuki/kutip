@@ -154,3 +154,28 @@
 .k-app .k-ladder::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
 .k-app .k-ladder li { position: relative; display: flex; align-items: center; gap: 14px; }
 .k-app .k-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--muted); flex-shrink: 0; box-shadow: 0 0 0 4px var(--hero-b); }
+
+/* ---------------- launch splash (app/Splash.tsx) ----------------
+   Timing measured at 30fps from a reference splash: hero 1 -> 0.6 in 600ms (40% done by 100ms),
+   back layer 130-600ms, wordmark 500-800ms, then hold. */
+.k-splash {
+  --sp-ease: cubic-bezier(0.15, 0.75, 0.25, 1);
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 6svh; background: #17140f; cursor: pointer;
+  animation: k-sp-out 250ms ease-in 1250ms both;
+}
+.k-splash-word { width: 132px; height: auto; opacity: 0; animation: k-sp-fade 300ms ease-out 500ms both; }
+.k-splash-stage { position: relative; width: min(86vw, 380px); aspect-ratio: 360 / 300; }
+.k-splash-back { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: k-sp-fade 470ms ease-out 130ms both; }
+.k-splash-coin {
+  position: absolute; left: 50%; bottom: 12%; width: 70%; height: auto; margin-left: -35%;
+  transform-origin: 50% 100%; animation: k-sp-shrink 600ms var(--sp-ease) both;
+}
+@keyframes k-sp-shrink { from { transform: scale(1); } to { transform: scale(0.6); } }
+@keyframes k-sp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes k-sp-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .k-splash-coin { animation: none; transform: scale(0.6); }
+  .k-splash-word, .k-splash-back { animation: none; opacity: 1; }
+  .k-splash { animation: k-sp-out 200ms ease-in 300ms both; }
+}
