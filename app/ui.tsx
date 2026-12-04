@@ -2,16 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Row } from "../logic/types";
 import { copy, formatRM } from "./data";
 
-export function Logo({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 132 36" className={className} role="img" aria-label="Kutip">
-      <circle cx="18" cy="18" r="16" fill="#f2b632" />
-      <circle cx="18" cy="18" r="12.2" fill="none" stroke="#d9951a" strokeWidth="1.6" />
-      <path d="M11.5 18.6l4.3 4.3 8.6-9.4" fill="none" stroke="#fffaf0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-      <text x="40" y="26" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600" fontSize="24" letterSpacing="-0.6" fill="currentColor">kutip</text>
-    </svg>
-  );
-}
+export { Logo, Mark } from "./brand";
 
 /* Kutip's own icon set: 24px grid, 1.75 stroke, round ends. Duotone: `f` is a soft
    back shape in the icon's own colour at low opacity, `l` the line drawing on top. */
