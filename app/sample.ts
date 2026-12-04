@@ -1,210 +1,95 @@
-import type { Paste, Row } from "../logic/types";
+import type { Paste, Row, Warning } from "../logic/types";
 
-// One member per line: [number, name, paid, amount]
-type Line = [number, string, boolean, number | null];
+/* Sample data for the bendahari app, used until the list reader is merged (see data.ts).
+   One story across three pastes of a RM50 koko club collection:
+   - Paste 1 (Wed evening): 30 members, 7 have paid.
+   - Paste 2 (Thu afternoon): 5 more paid, Nabila is on the list twice, Amirul ticked
+     without an amount, and two new members joined.
+   - Paste 3 (Thu night, the one "Read list" shows): Harith's line was pasted over,
+     Puteri's tick is gone, Arjun's amount says 30, Amirul added his amount, Ng Kai Sern
+     paid, and Hafiz joined. */
 
-function rows(lines: Line[]): Row[] {
-  return lines.map(([n, name, paid, amount]) => ({
-    name,
-    paid,
-    amount,
-    raw: `${n}. ${name}${paid ? " \u2705" : " belum"}${amount === null ? "" : ` ${amount}`}`,
+const ROSTER = [
+  "Siti Nurhaliza", "Ahmad Faiz", "Nurul Aisyah", "Tan Wei Ling", "Arjun Menon",
+  "Lim Jia Hao", "Nabila Kamarudin", "Farah Irdina", "Aiman Sulaiman", "Chloe Wong",
+  "Rajesh Kumar", "Amirul Hakim", "Puteri Balqis", "Ng Kai Sern", "Siti Khadijah",
+  "Danial Imran", "Priya Ramasamy", "Afiq Rosli", "Nur Alia", "Gan Wei Jie",
+  "Harith Danial", "Lee Mei Xuan", "Nurain Izzati", "Chong Kah Weng", "Siti Aminah",
+  "Arif Hamzah", "Tan Mei Fern", "Kavyaa Devi", "Zharif Adnan", "Nur Syafiqah",
+];
+
+type Entry = { name: string; paid: boolean; amount: number | null; how?: string };
+
+// the ways members mark themselves paid in a chain list
+const MARKS = ["✅", "dah bayar", "✅", "dh", "✅", "settle", "✅ (transfer)"];
+
+function line(n: number, e: Entry): string {
+  if (!e.paid) return `${n}. ${e.name}`;
+  const mark = e.how ?? MARKS[ROSTER.indexOf(e.name) % MARKS.length] ?? "✅";
+  return `${n}. ${e.name} ${mark}${e.amount === null ? "" : ` ${e.amount}`}`;
+}
+
+function toRows(entries: Entry[]): Row[] {
+  return entries.map((e, i) => ({
+    name: e.name,
+    paid: e.paid,
+    amount: e.paid ? e.amount : null,
+    raw: line(i + 1, e),
   }));
 }
 
-/* Paste 1: day 1. The list goes round, ten members have paid. */
-const DAY_1: Line[] = [
-  [1, "Siti Nurhaliza binti Omar", true, 50],
-  [2, "Ahmad Faiz bin Roslan", true, 50],
-  [3, "Nurul Aisyah binti Hamid", true, 50],
-  [4, "Tan Wei Ling", true, 50],
-  [5, "Arjun Menon", true, 50],
-  [6, "Lim Jia Hao", true, 50],
-  [7, "Nabila binti Kamarudin", true, 50],
-  [8, "Farah Irdina binti Zulkifli", false, 50],
-  [9, "Muhammad Aiman bin Sulaiman", false, 50],
-  [10, "Chloe Wong Xin Yi", false, 50],
-  [11, "Rajesh Kumar", false, 50],
-  [12, "Amirul Hakim bin Tarmizi", false, 50],
-  [13, "Puteri Balqis binti Aziz", false, 50],
-  [14, "Ng Kai Sern", false, 50],
-  [15, "Siti Khadijah binti Ismail", false, 50],
-  [16, "Danial Imran bin Yusof", false, 50],
-  [17, "Priya D/O Ramasamy", false, 50],
-  [18, "Wan Muhammad Afiq bin Wan Rosli", false, 50],
-  [19, "Nur Alia binti Shahrul", false, 50],
-  [20, "Gan Wei Jie", false, 50],
-  [21, "Harith Danial bin Anuar", false, 50],
-  [22, "Lee Mei Xuan", false, 50],
-  [23, "Nurain Izzati binti Lokman", false, 50],
-  [24, "Chong Kah Weng", false, 50],
-  [25, "Siti Aminah binti Rahim", false, 50],
-  [26, "Arif Danial bin Hamzah", false, 50],
-  [27, "Tan Mei Fern", false, 50],
-  [28, "Kavyaa Devi a/p Selvam", false, 50],
-  [29, "Muhammad Zharif bin Adnan", false, 50],
-  [30, "Nur Syafiqah binti Kamarozaman", false, 50],
+const paidIn = (names: string[]) => (name: string): Entry =>
+  names.includes(name) ? { name, paid: true, amount: 50 } : { name, paid: false, amount: null };
+
+const P1_PAID = ROSTER.slice(0, 7);
+const P2_PAID = [...P1_PAID, "Farah Irdina", "Aiman Sulaiman", "Chloe Wong", "Rajesh Kumar", "Puteri Balqis"];
+
+const P1: Entry[] = ROSTER.map(paidIn(P1_PAID));
+
+const P2: Entry[] = [
+  ...ROSTER.map(paidIn(P2_PAID)).map((e) => (e.name === "Amirul Hakim" ? { ...e, paid: true, amount: null } : e)),
+  { name: "Lingeshwaran Muniandy", paid: false, amount: null },
+  { name: "Adibah Johari", paid: false, amount: null },
+];
+// someone pasted Nabila's line twice: lines 7 and 8
+P2.splice(7, 0, { name: "Nabila Kamarudin", paid: true, amount: 50, how: "✅" });
+
+const P3: Entry[] = P2
+  .filter((e) => e.name !== "Harith Danial")
+  .map((e) => {
+    if (e.name === "Puteri Balqis") return { ...e, paid: false, amount: null };
+    if (e.name === "Arjun Menon") return { ...e, amount: 30 };
+    if (e.name === "Amirul Hakim") return { ...e, amount: 50 };
+    if (e.name === "Ng Kai Sern") return { ...e, paid: true, amount: 50, how: "✅ 🙏" };
+    return e;
+  });
+P3.push({ name: "Hafiz Osman", paid: false, amount: null });
+
+const W2: Warning[] = [
+  { type: "duplicate", name: "Nabila Kamarudin", after: "lines 7 and 8" },
+  { type: "amount_changed", name: "Amirul Hakim", before: "RM50", after: "no amount" },
+  { type: "new", name: "Lingeshwaran Muniandy" },
+  { type: "new", name: "Adibah Johari" },
 ];
 
-/* Paste 2: day 2, list posted again with edits. Five more paid, and members
-   being members: one line misses the amount, one has the name twice, one is
-   messy, and two brand-new names appear at the bottom. */
-const DAY_2: Line[] = [
-  [1, "Siti Nurhaliza binti Omar", true, 50],
-  [2, "Ahmad Faiz bin Roslan", true, 50],
-  [3, "Nurul Aisyah binti Hamid", true, 50],
-  [4, "Tan Wei Ling", true, 50],
-  [5, "Arjun Menon", true, 50],
-  [6, "Lim Jia Hao", true, 50],
-  [7, "Nabila binti Kamarudin", true, 50],
-  [8, "Nabila binti Kamarudin", true, 50],
-  [9, "Farah Irdina binti Zulkifli", true, 50],
-  [10, "Muhammad Aiman bin Sulaiman", true, 50],
-  [11, "Chloe Wong Xin Yi", true, 50],
-  [12, "Rajesh Kumar", true, 50],
-  [13, "Amirul Hakim bin Tarmizi", false, null],
-  [14, "Puteri Balqis binti Aziz", true, 50],
-  [15, "Ng Kai Sern", false, 50],
-  [16, "Siti Khadijah binti Ismail", false, 50],
-  [17, "Danial Imran bin Yusof", false, 50],
-  [18, "Priya D/O Ramasamy", false, 50],
-  [19, "Wan Muhammad Afiq bin Wan Rosli", false, 50],
-  [20, "Nur Alia binti Shahrul", false, 50],
-  [21, "Gan Wei Jie", false, 50],
-  [22, "Harith Danial bin Anuar", false, 50],
-  [23, "Lee Mei Xuan", false, 50],
-  [24, "Nurain Izzati binti Lokman", false, 50],
-  [25, "Chong Kah Weng", false, 50],
-  [26, "Siti Aminah binti Rahim", false, 50],
-  [27, "Arif Danial bin Hamzah", false, 50],
-  [28, "Tan Mei Fern", false, 50],
-  [29, "Kavyaa Devi a/p Selvam", false, 50],
-  [30, "Muhammad Zharif bin Adnan", false, 50],
-  [31, "Nur Syafiqah binti Kamarozaman", false, 50],
-  [32, "Harith Danial bin Anuar", false, 50],
-  [33, "Lingeshwaran a/l Muniandy", false, 50],
-  [34, "Adibah binti Johari", false, 50],
+const W3: Warning[] = [
+  { type: "missing", name: "Harith Danial", before: "22. Harith Danial" },
+  { type: "unticked", name: "Puteri Balqis", before: "✅ RM50", after: "no tick" },
+  { type: "amount_changed", name: "Arjun Menon", before: "RM50", after: "RM30" },
+  { type: "duplicate", name: "Nabila Kamarudin", after: "lines 7 and 8" },
+  { type: "new", name: "Hafiz Osman" },
 ];
-
-/* Paste 3: day 2, later. P2 and P3 share the day so "Today" formats are easy
-   to see; the real pastedAt comes from data.ts when it is saved. */
-const PASTE_3: Line[] = [
-  [1, "Siti Nurhaliza binti Omar", true, 50],
-  [2, "Ahmad Faiz bin Roslan", true, 50],
-  [3, "Nurul Aisyah binti Hamid", true, 50],
-  [4, "Tan Wei Ling", true, 50],
-  [5, "Arjun Menon", true, 50],
-  [6, "Lim Jia Hao", true, 50],
-  [7, "Nabila binti Kamarudin", true, 50],
-  [8, "Nabila binti Kamarudin", true, 50],
-  [9, "Farah Irdina binti Zulkifli", true, 50],
-  [10, "Muhammad Aiman bin Sulaiman", true, 50],
-  [11, "Chloe Wong Xin Yi", true, 50],
-  [12, "Rajesh Kumar", true, 50],
-  [13, "Amirul Hakim bin Tarmizi", true, 50],
-  [14, "Puteri Balqis binti Aziz", true, 30],
-  [15, "Ng Kai Sern", false, 50],
-  [16, "Siti Khadijah binti Ismail", false, 50],
-  [17, "Danial Imran bin Yusof", false, 50],
-  [18, "Priya D/O Ramasamy", false, 50],
-  [19, "Wan Muhammad Afiq bin Wan Rosli", false, 50],
-  [20, "Nur Alia binti Shahrul", false, 50],
-  [21, "Gan Wei Jie", false, 50],
-  [22, "Harith Danial bin Anuar", false, 50],
-  [23, "Lee Mei Xuan", false, 50],
-  [24, "Nurain Izzati binti Lokman", false, 50],
-  [25, "Chong Kah Weng", false, 50],
-  [26, "Siti Aminah binti Rahim", false, 50],
-  [27, "Arif Danial bin Hamzah", false, 50],
-  [28, "Tan Mei Fern", false, 50],
-  [29, "Kavyaa Devi a/p Selvam", false, 50],
-  [30, "Muhammad Zharif bin Adnan", false, 50],
-  [31, "Nur Syafiqah binti Kamarozaman", false, 50],
-  [32, "Lingeshwaran a/l Muniandy", false, 50],
-  [33, "Adibah binti Johari", false, 50],
-  [34, "Hafiz Osman", false, 50],
-];
-
-// A WhatsApp chain list exactly as the bendahari receives it. The reader
-// should survive the missed amount (line 13), the duplicate name (7/8), the
-// stray emoji (20), the empty tick (15) and the noisy line (24).
-export const SAMPLE_TEXT = [
-  "KUTIPAN KOKO DIS \u2014 RM50 SEORANG",
-  "Sekadar perkongsian. Sila reply list ini. Terima kasih \ud83d\ude4f",
-  "",
-  "1. Siti Nurhaliza binti Omar \u2705 50",
-  "2. Ahmad Faiz bin Roslan \u2705 50",
-  "3. Nurul Aisyah binti Hamid dah bayar 50",
-  "4. Tan Wei Ling \u2705 50",
-  "5. Arjun Menon \u2705 50 (transfer)",
-  "6. Lim Jia Hao dh 50",
-  "7. Nabila binti Kamarudin \u2705 50",
-  "8. Nabila binti Kamarudin \u2705 50",
-  "9. Farah Irdina binti Zulkifli \u2705 50",
-  "10. Muhammad Aiman bin Sulaiman \u2705 50",
-  "11. Chloe Wong Xin Yi \u2705 50",
-  "12. Rajesh Kumar dah bayar 50",
-  "13. Amirul Hakim bin Tarmizi \u2705",
-  "14. Puteri Balqis binti Aziz \u2705 50",
-  "15. Ng Kai Sern \u2713",
-  "16. Siti Khadijah binti Ismail belum 50",
-  "17. Danial Imran bin Yusof belum 50",
-  "18. Priya D/O Ramasamy belum 50",
-  "19. Wan Muhammad Afiq bin Wan Rosli belum 50",
-  "20. Nur Alia binti Shahrul \ud83d\udcb0 belum 50",
-  "21. Gan Wei Jie belum 50",
-  "22. Harith Danial bin Anuar belum 50",
-  "23. Lee Mei Xuan belum 50",
-  "24. kalau semua bayar kami update, tgk group ya \ud83d\ude0a",
-  "25. Chong Kah Weng belum 50",
-  "26. Siti Aminah binti Rahim belum 50",
-  "27. Arif Danial bin Hamzah belum 50",
-  "28. Tan Mei Fern belum 50",
-  "29. Kavyaa Devi a/p Selvam belum 50",
-  "30. Muhammad Zharif bin Adnan belum 50",
-  "31. Nur Syafiqah binti Kamarozaman belum 50",
-  "32. Harith Danial bin Anuar belum 50",
-  "33. Lingeshwaran a/l Muniandy baru masuk \u2014 belum 50",
-  "34. Adibah binti Johari belum 50",
-].join("\n");
 
 export const SAMPLE_PASTES: Paste[] = [
-  { id: "sample-1", pastedAt: "2026-12-03T18:40:00+08:00", rows: rows(DAY_1), warnings: [] },
-  {
-    id: "sample-2",
-    pastedAt: "2026-12-04T15:12:00+08:00",
-    rows: rows(DAY_2).map(fixRaw2),
-    warnings: [
-      { type: "new", name: "Harith Danial bin Anuar", after: "now on lines 22 and 32" },
-      { type: "duplicate", name: "Nabila binti Kamarudin", after: "lines 7 and 8" },
-      { type: "amount_changed", name: "Puteri Balqis binti Aziz", before: "RM50", after: "no amount" },
-      { type: "new", name: "Lingeshwaran a/l Muniandy" },
-      { type: "new", name: "Adibah binti Johari" },
-    ],
-  },
-  {
-    id: "sample-3",
-    pastedAt: "2026-12-04T21:04:00+08:00",
-    rows: rows(PASTE_3).map(fixRaw3),
-    warnings: [
-      { type: "missing", name: "Harith Danial bin Anuar" },
-      { type: "unticked", name: "Puteri Balqis binti Aziz", before: "\u2705", after: "belum" },
-      { type: "amount_changed", name: "Puteri Balqis binti Aziz", before: "RM50", after: "RM30" },
-      { type: "duplicate", name: "Nabila binti Kamarudin", after: "lines 7 and 8" },
-      { type: "new", name: "Hafiz Osman" },
-    ],
-  },
+  { id: "sample-1", pastedAt: "2026-12-03T18:40:00+08:00", rows: toRows(P1), warnings: [] },
+  { id: "sample-2", pastedAt: "2026-12-04T15:12:00+08:00", rows: toRows(P2), warnings: W2 },
+  { id: "sample-3", pastedAt: "2026-12-04T21:04:00+08:00", rows: toRows(P3), warnings: W3 },
 ];
 
-function fixRaw2(r: Row): Row {
-  if (r.name === "Puteri Balqis binti Aziz") return { ...r, raw: "14. Puteri Balqis \u2705 50" };
-  if (r.name === "Amirul Hakim bin Tarmizi") return { ...r, raw: "13. Amirul Hakim \u2705" };
-  return r;
-}
-
-function fixRaw3(r: Row): Row {
-  if (r.name === "Puteri Balqis binti Aziz") return { ...r, raw: "14. Puteri Balqis \u2705 30" };
-  if (r.name === "Amirul Hakim bin Tarmizi") return { ...r, raw: "13. Amirul Hakim \u2705 50" };
-  if (r.name === "Harith Danial bin Anuar") return { ...r, raw: "22. Harith Danial belum 50" };
-  return r;
-}
+// The chain list as it arrives in WhatsApp; it matches paste 3 line for line.
+export const SAMPLE_TEXT = [
+  "KUTIPAN KOKO DIS — RM50 SEORANG",
+  "Bayar ke akaun bendahari, lepas tu tick nama sendiri & paste semula. Terima kasih 🙏",
+  "",
+  ...SAMPLE_PASTES[2].rows.map((r) => r.raw),
+].join("\n");
