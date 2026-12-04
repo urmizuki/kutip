@@ -53,7 +53,7 @@ function SampleChip() {
   if (!SAMPLE_MODE) return null;
   return (
     <Link to="/app/history" title="Showing sample data until the list reader is connected. Reset it in History."
-      className="a-pill a-pill-amber">Sample data</Link>
+      className="a-pill a-pill-muted inline-flex min-h-8 items-center gap-1.5"><span className="size-1.5 rounded-full" style={{ background: "var(--accent)" }} />Sample data</Link>
   );
 }
 
@@ -101,11 +101,10 @@ function TabBar({ route, warnings }: { route: Route; warnings: number }) {
         {TABS.map((t) => (
           <li key={t.to}>
             <Link to={t.to} aria-current={route === t.to ? "page" : undefined}
-              className="a-tab relative flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11.5px] font-medium">
-              <span className="a-tab-dot absolute inset-x-4 top-0 h-[3px] rounded-full" />
-              <span className="relative">
-                <Icon name={t.icon} size={21} />
-                {t.to === "/app/warnings" && warnings > 0 ? <span className="absolute -right-2.5 -top-1.5"><Count n={warnings} /></span> : null}
+              className="a-tab flex min-h-[64px] flex-col items-center justify-center gap-1 text-[12px] font-semibold">
+              <span className="a-tab-pill relative grid h-8 w-14 place-items-center rounded-full">
+                <Icon name={t.icon} size={20} />
+                {t.to === "/app/warnings" && warnings > 0 ? <span className="absolute -top-1 right-1.5"><Count n={warnings} /></span> : null}
               </span>
               {t.short}
             </Link>

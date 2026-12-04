@@ -101,11 +101,14 @@
 .k-app .a-nav { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); font-weight: 500; color: var(--muted); }
 .k-app .a-nav:hover { color: var(--text); }
 .k-app .a-nav[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
-.k-app .a-tabbar { background: color-mix(in srgb, var(--bg) 94%, transparent); border-top: 1px solid var(--line); backdrop-filter: blur(12px); }
-.k-app .a-tab { color: var(--muted); }
+.k-app .a-tabbar { background: var(--side); border-top: 1px solid var(--line); }
+/* page text fades out above the bar instead of running into it */
+.k-app .a-tabbar::before { content: ""; position: absolute; inset: auto 0 100% 0; height: 28px; background: linear-gradient(transparent, var(--side)); pointer-events: none; }
+.k-app .a-tab { color: var(--muted); transition: color 0.18s ease; }
+.k-app .a-tab-pill { transition: background-color 0.25s var(--ease); }
 .k-app .a-tab[aria-current="page"] { color: var(--text); }
-.k-app .a-tab[aria-current="page"] .a-tab-dot { background: var(--accent); }
-.k-app .a-count { background: var(--warn); color: #fff; }
+.k-app .a-tab[aria-current="page"] .a-tab-pill { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.k-app .a-count { background: var(--warn); color: #17140f; box-shadow: 0 0 0 2px var(--side); }
 
 /* motion: content rises in on each screen, after the original's easing */
 @keyframes a-rise { from { opacity: 0; transform: translateY(var(--rise)); } to { opacity: 1; transform: none; } }

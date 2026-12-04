@@ -40,36 +40,20 @@ export default function HomePage() {
         </div>
       </In>
 
-      <div className="mt-[var(--gap)] grid gap-[var(--gap)] sm:grid-cols-2">
-        <In i={2}>
-          <Link to="/app/warnings" className="a-card a-press flex h-full flex-col p-5">
-            <span className="flex items-center justify-between">
-              <span className="a-h2">Warnings</span>
-              <Icon name="chevron" size={18} className="a-muted" />
-            </span>
-            <span className={`a-num mt-3 text-[28px] leading-none ${warnings.length ? "a-warn" : "a-ok"}`}>{warnings.length}</span>
-            <span className="a-muted mt-2 text-[14px] leading-snug">
-              {warnings.length
-                ? warnings.slice(0, 2).map((w) => w.name).join(", ") + (warnings.length > 2 ? ` and ${warnings.length - 2} more` : "")
-                : pastes.length > 1 ? "Nothing changed since the last paste" : "Paste again later to check changes"}
-            </span>
-          </Link>
-        </In>
-        <In i={3}>
-          <div className="a-card flex h-full flex-col p-5">
-            <span className="a-h2">Belum bayar</span>
-            <span className="a-num mt-3 text-[28px] leading-none">{unpaid.length}</span>
-            <span className="a-muted mt-2 text-[14px] leading-snug">
-              {unpaid.length ? unpaid.slice(0, 3).join(", ") + (unpaid.length > 3 ? ` +${unpaid.length - 3}` : "") : "Everyone has paid"}
-            </span>
-          </div>
-        </In>
-      </div>
+      {/* what needs the bendahari next, as one list */}
+      <In i={2} className="a-card a-divide mt-[var(--gap)] overflow-hidden">
+        <StatusRow to="/app/warnings" icon="alert" tone={warnings.length ? "warn" : "ok"} title="Warnings" count={warnings.length}
+          detail={warnings.length
+            ? warnings.slice(0, 2).map((w) => w.name).join(", ") + (warnings.length > 2 ? ` and ${warnings.length - 2} more` : "")
+            : pastes.length > 1 ? "Nothing changed since the last paste" : "Paste again later to check changes"} />
+        <StatusRow to="/app/history" icon="user" tone="muted" title="Belum bayar" count={unpaid.length}
+          detail={unpaid.length ? unpaid.slice(0, 3).join(", ") + (unpaid.length > 3 ? ` +${unpaid.length - 3}` : "") : "Everyone has paid"} />
+      </In>
 
       <In i={4} as="section" className="mt-10">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="a-h2">Recent pastes</h2>
-          <Link to="/app/history" className="text-[14px] font-semibold underline underline-offset-4">See all</Link>
+        <div className="mb-1 flex items-center justify-between">
+          <h2 className="text-[17px] font-semibold">Recent pastes</h2>
+          <Link to="/app/history" className="a-muted inline-flex min-h-11 items-center text-[14px] font-semibold hover:text-[var(--text)]">See all</Link>
         </div>
         <ul className="a-card a-divide overflow-hidden">
           {pastes.slice().reverse().slice(0, 4).map((p) => (
@@ -78,6 +62,20 @@ export default function HomePage() {
         </ul>
       </In>
     </div>
+  );
+}
+
+function StatusRow({ to, icon, tone, title, count, detail }: { to: string; icon: string; tone: "warn" | "ok" | "muted"; title: string; count: number; detail: string }) {
+  return (
+    <Link to={to} className="a-press flex items-center gap-3.5 px-4 py-4 md:px-5">
+      <span className={`a-pill a-pill-${tone} grid size-10 shrink-0 place-items-center !p-0`}><Icon name={icon} size={18} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">{title}</span>
+        <span className="a-muted block truncate text-[13.5px]">{detail}</span>
+      </span>
+      <span className={`a-num text-[22px] ${tone === "warn" ? "a-warn" : ""}`}>{count}</span>
+      <Icon name="chevron" size={18} className="a-muted shrink-0" />
+    </Link>
   );
 }
 

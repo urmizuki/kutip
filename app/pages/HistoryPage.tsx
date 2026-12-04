@@ -5,7 +5,7 @@ import { navigate } from "../router";
 import { Heading, Icon, In, Notice, RowLine } from "../ui";
 
 const WARNING_WORDS: Record<string, string> = {
-  missing: "name gone", unticked: "✅ removed", amount_changed: "amount changed", duplicate: "listed twice", new: "new name",
+  missing: "name gone", unticked: "tick removed", amount_changed: "amount changed", duplicate: "listed twice", new: "new name",
 };
 
 export default function HistoryPage() {
@@ -33,7 +33,7 @@ export default function HistoryPage() {
       {SAMPLE_MODE ? (
         <In i={pastes.length + 2} className="a-muted mt-10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]">
           <span>These are sample pastes until the list reader is connected.</span>
-          <button type="button" onClick={() => { resetSample(); setOpen(null); }} className="font-semibold underline underline-offset-4" style={{ color: "var(--text)" }}>Reset sample</button>
+          <button type="button" onClick={() => { resetSample(); setOpen(null); }} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" style={{ color: "var(--text)" }}>Reset sample</button>
         </In>
       ) : null}
     </div>
@@ -49,7 +49,8 @@ function PasteCard({ paste, n, first, open, onToggle }: { paste: Paste; n: numbe
         <span className="a-soft grid size-10 shrink-0 place-items-center rounded-full"><Icon name="paste" size={18} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold">Paste #{n}</span>
-          <span className="a-muted block text-[13px]">{formatTime(paste.pastedAt)} · {s.paid}/{s.names} dah bayar</span>
+          <span className="a-muted block text-[13px]">{formatTime(paste.pastedAt)}</span>
+          <span className="a-muted block text-[13px]">{s.paid} of {s.names} paid</span>
         </span>
         <span className="flex flex-col items-end gap-1">
           <span className="a-num text-[15px]">{formatRM(s.total)}</span>

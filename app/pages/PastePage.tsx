@@ -57,7 +57,7 @@ export default function PastePage() {
             <Icon name="paste" size={20} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="a-muted block text-[12.5px] uppercase tracking-[0.12em]">{COLLECTION.club}</span>
+            <span className="a-muted block text-[13px]">{COLLECTION.club}</span>
             <span className="a-h2 block truncate">{COLLECTION.title}</span>
           </span>
           <span className="text-right">
@@ -78,7 +78,7 @@ export default function PastePage() {
           </In>
         ) : (
           <In i={2} className="a-card mt-3 p-4 md:p-6">
-            <p className="a-muted mb-3 text-[12.5px] uppercase tracking-[0.12em]">What to copy</p>
+            <p className="a-muted mb-3 text-[14px]">Copy the whole message, header and all:</p>
             <ChatBubble />
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               <button type="button" onClick={pasteClipboard} className="a-btn a-btn-accent w-full sm:w-auto">
@@ -99,7 +99,7 @@ export default function PastePage() {
         ) : null}
 
         <In i={3} as="section" className="mt-8">
-          <h2 className="a-muted mb-1 text-[12.5px] uppercase tracking-[0.12em]">How Kutip reads it</h2>
+          <h2 className="mb-1 text-[17px] font-semibold">How Kutip reads it</h2>
           <ul>
             {HOW.map((h) => (
               <li key={h.title} className="flex gap-3.5 py-3">

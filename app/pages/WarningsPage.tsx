@@ -1,12 +1,12 @@
 import type { Warning, WarningType } from "../../logic/types";
 import { formatRM, formatTime, summary, usePastes, warningMessage } from "../data";
 import { Link, navigate } from "../router";
-import { CopyButton, Heading, Icon, In, Notice, Stat } from "../ui";
+import { CopyButton, Heading, Icon, In, Notice } from "../ui";
 
 // most serious first
 const GROUPS: { type: WarningType; title: string; why: string; icon: string; tone: "warn" | "amber" | "ok" }[] = [
   { type: "missing", title: "Name gone from the list", why: "Someone may have pasted over their line. Check before you chase them.", icon: "minus", tone: "warn" },
-  { type: "unticked", title: "✅ removed", why: "They were marked paid last time. Ask before you count them as belum.", icon: "swap", tone: "warn" },
+  { type: "unticked", title: "Tick removed", why: "They were marked paid last time. Ask before you count them as belum.", icon: "swap", tone: "warn" },
   { type: "amount_changed", title: "Amount changed", why: "The amount next to their name is different from last time.", icon: "swap", tone: "amber" },
   { type: "duplicate", title: "Listed twice", why: "Counted once in your totals. Ask them to remove the extra line.", icon: "twice", tone: "amber" },
   { type: "new", title: "New name", why: "Joined since the last paste.", icon: "plus", tone: "ok" },
@@ -34,7 +34,7 @@ export default function WarningsPage() {
     return (
       <>
         <Heading sub="Paste the list again later and Kutip will show what changed.">First list saved</Heading>
-        <Summary paid={s.paid} names={s.names} unpaid={s.unpaid} total={s.total} />
+        <In i={1} className="a-muted text-[14px]">{s.paid} of {s.names} have paid so far, {formatRM(s.total)} collected.</In>
       </>
     );
   }
@@ -69,9 +69,9 @@ export default function WarningsPage() {
         </div>
       )}
 
-      <In i={groups.length + 1} className="mt-8">
-        <Summary paid={s.paid} names={s.names} unpaid={s.unpaid} total={s.total} />
-        <Link to="/app/history" className="mt-4 inline-block text-[14px] font-semibold underline underline-offset-4">See all pastes</Link>
+      <In i={groups.length + 1} className="a-muted mt-8 flex flex-wrap items-center gap-x-2 text-[14px]">
+        <span>Now {s.paid} of {s.names} have paid, {formatRM(s.total)} collected.</span>
+        <Link to="/app/history" className="inline-flex min-h-11 items-center font-semibold text-[var(--text)] underline underline-offset-4">See every paste</Link>
       </In>
     </div>
   );
@@ -84,24 +84,14 @@ function WarningRow({ w }: { w: Warning }) {
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-medium">{w.name}</p>
         {w.before || w.after ? (
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px]">
-            {w.before ? <span className="a-pill a-pill-warn font-mono !font-medium line-through decoration-1">{w.before}</span> : null}
-            {w.before && w.after ? <Icon name="arrow" size={13} className="a-muted" /> : null}
-            {w.after ? <span className={`a-pill font-mono !font-medium ${w.type === "amount_changed" ? "a-pill-amber" : "a-pill-muted"}`}>{w.after}</span> : null}
+          <p className="a-muted mt-0.5 flex flex-wrap items-center gap-1.5 text-[13.5px]">
+            {w.before ? <span className="line-through decoration-[var(--warn)] decoration-2">{w.before}</span> : null}
+            {w.before && w.after ? <Icon name="arrow" size={13} /> : null}
+            {w.after ? <span className={w.type === "amount_changed" ? "font-semibold text-[var(--amber)]" : ""}>{w.after}</span> : null}
           </p>
         ) : null}
       </div>
-      {msg ? <CopyButton text={msg} label="Copy message" className="!min-h-9 !px-3.5 text-[13.5px]" /> : null}
+      {msg ? <CopyButton text={msg} label="Copy message" tone="line" className="!min-h-10 !px-3.5 text-[13.5px]" /> : null}
     </li>
-  );
-}
-
-function Summary({ paid, names, unpaid, total }: { paid: number; names: number; unpaid: number; total: number }) {
-  return (
-    <div className="a-card grid grid-cols-3 gap-3 p-4 md:p-5">
-      <Stat label="dah bayar" value={`${paid}/${names}`} tone="ok" />
-      <Stat label="belum" value={unpaid} />
-      <Stat label="collected" value={formatRM(total)} />
-    </div>
   );
 }
