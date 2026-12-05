@@ -3,8 +3,10 @@
 #
 # Setup on Railway:
 #   1. New project -> Deploy from GitHub repo (urmizuki/kutip), watch the aqeel/server branch or main.
-#   2. No env vars needed yet; Railway injects PORT and we read it in server/index.ts.
-#   3. Generate a public domain under Settings -> Networking.
+#   2. Add a PostgreSQL database to the project (Database tab -> New -> Database -> PostgreSQL).
+#      Railway injects DATABASE_URL automatically; the server creates its tables on boot.
+#   3. Add the variable ILMU_API_KEY under Variables (see .env.example).
+#   4. Generate a public domain under Settings -> Networking.
 #
 # Data is in memory for now and resets on each deploy/restart.
 # PostgreSQL (DATABASE_URL) comes next; see store.ts.
