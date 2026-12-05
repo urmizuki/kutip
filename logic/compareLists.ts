@@ -57,11 +57,18 @@ export function compareLists(oldRows: Row[], newRows: Row[]): Warning[] {
       continue;
     }
     if (old.paid && !row.paid) {
-      warnings.push({ type: "unticked", name: row.name });
+      // Tick removed: the unticked warning already says what happened, so no
+      // amount_changed on top — show the old amount in `before` instead.
+      warnings.push({
+        type: "unticked",
+        name: row.name,
+        before: `✅ ${fmt(old.amount)}`,
+        after: "no tick",
+      });
     }
     // Newly paid (belum -> dah bayar): good news, no warnings at all —
     // including the amount going from null to a number as part of paying.
-    if (old.paid && old.amount !== row.amount) {
+    if (old.paid && row.paid && old.amount !== row.amount) {
       warnings.push({
         type: "amount_changed",
         name: row.name,

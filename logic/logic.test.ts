@@ -275,7 +275,32 @@ describe("compareLists — warnings", () => {
       [row("Ali", true, 50)],
       [row("Ali", false, 50)],
     );
-    expect(warnings).toEqual([{ type: "unticked", name: "Ali" }]);
+    expect(warnings).toEqual([{
+      type: "unticked", name: "Ali", before: "✅ RM50", after: "no tick",
+    }]);
+  });
+
+  it("emits ONE unticked warning (not amount_changed) when a tick is removed and the amount disappears", () => {
+    // Ali was ✅ 50 in the old paste; the repaste has just the name, tick
+    // removed and no amount. One unticked warning only.
+    const warnings = compareLists(
+      [row("Ali", true, 50)],
+      [row("Ali", false, null)],
+    );
+    expect(warnings).toEqual([{
+      type: "unticked", name: "Ali", before: "✅ RM50", after: "no tick",
+    }]);
+    expect(warnings.filter((w) => w.type === "amount_changed")).toHaveLength(0);
+  });
+
+  it("formats a null old amount in the unticked warning as '✅ -'", () => {
+    const warnings = compareLists(
+      [row("Ali", true, null)],
+      [row("Ali", false, null)],
+    );
+    expect(warnings).toEqual([{
+      type: "unticked", name: "Ali", before: "✅ -", after: "no tick",
+    }]);
   });
 
   it("emits only ONE unticked warning even with duplicate rows", () => {
