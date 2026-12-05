@@ -1,6 +1,6 @@
 import type { Paste } from "../../logic/types";
 import { formatRM, formatTime, reminderText, summary, unpaidNames, useKutipan, usePastes } from "../data";
-import { KutipanSwitcher } from "../Kutipan";
+import { KutipanStrip } from "../Kutipan";
 import ClubMoney from "../ClubMoney";
 import { Link, navigate } from "../router";
 import { CopyButton, EmptyArt, Icon, In, Notice, Tile } from "../ui";
@@ -21,13 +21,13 @@ export default function HomePage() {
 
   return (
     <div>
-      <In className="mb-3">
-        <KutipanSwitcher />
+      <In className="mb-4">
+        <KutipanStrip />
       </In>
 
       {/* the total, like a balance */}
       <In i={1} className="a-hero p-5 md:p-7">
-        <p className="a-muted text-[14px]">Collected so far</p>
+        <p className="a-muted text-[14px]">{active.title} · collected so far</p>
         <p className="a-num mt-1 text-[clamp(2.6rem,12vw,3.6rem)] leading-none">{formatRM(s.total)}</p>
         <p className="a-muted mt-2 text-[14px]">of {formatRM(target)} if all {s.names} pay</p>
         <div className="a-bar mt-5" role="progressbar" aria-valuenow={s.paid} aria-valuemin={0} aria-valuemax={s.names} aria-label="Members paid">
@@ -108,7 +108,7 @@ function PasteLine({ paste, n, prev }: { paste: Paste; n: number; prev?: Paste }
 function Empty({ title, perHead }: { title: string; perHead: number }) {
   return (
     <div>
-    <In className="mb-3"><KutipanSwitcher /></In>
+    <In className="mb-4"><KutipanStrip /></In>
     <In i={1} className="a-card p-6 text-center md:p-10">
       <EmptyArt className="mx-auto mb-6 w-full max-w-[260px]" />
       <h1 className="a-h1">Paste the list for {title}</h1>

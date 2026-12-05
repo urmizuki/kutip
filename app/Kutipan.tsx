@@ -4,6 +4,106 @@ import { allKutipanPastes, createKutipan, formatRM, setActiveKutipan, summary, u
 import { navigate } from "./router";
 import { Icon, Tile } from "./ui";
 
+/* Progress of one kutipan from its latest paste. */
+function progress(pastes: { rows: Parameters<typeof summary>[0] }[]) {
+  const latest = pastes.at(-1);
+  const s = latest ? summary(latest.rows) : null;
+  return { s, done: !!s && s.names > 0 && s.unpaid === 0, pct: s && s.names ? Math.round((s.paid / s.names) * 100) : 0 };
+}
+
+/* Home: every kutipan as a card in a row, like accounts in a banking app, ending with "New kutipan". */
+export function KutipanStrip() {
+  const { active } = useKutipan();
+  const [sheet, setSheet] = useState<null | "list" | "new">(null);
+  const row = useRef<HTMLDivElement>(null);
+  const all = allKutipanPastes();
+
+  // keep the kutipan on screen in view
+  useEffect(() => {
+    row.current?.querySelector<HTMLElement>("[aria-current='true']")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active.id]);
+
+  return (
+    <section aria-label="Your kutipan">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="a-muted text-[13.5px] font-semibold">Your kutipan · {all.length}</h2>
+        <button type="button" onClick={() => setSheet("new")} className="k-newbtn">
+          <Icon name="plus" size={15} /> New kutipan
+        </button>
+      </div>
+      <div ref={row} className="k-strip -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 md:-mx-1 md:px-1">
+        {all.map(({ kutipan: k, pastes }) => {
+          const { s, done, pct } = progress(pastes);
+          const on = k.id === active.id;
+          return (
+            <button key={k.id} type="button" aria-current={on ? "true" : undefined} onClick={() => setActiveKutipan(k.id)}
+              className={`k-kcard ${on ? "is-on" : ""}`}>
+              <span className="flex items-start justify-between gap-2">
+                <span className="line-clamp-2 text-[14.5px] font-semibold leading-snug">{k.title}</span>
+                {done ? <span className="k-kdone" aria-label="Everyone paid"><Icon name="check" size={13} /></span> : null}
+              </span>
+              <span className="a-muted mt-auto block text-[12.5px]">
+                {s ? (done ? `All ${s.names} paid` : `${s.paid}/${s.names} paid`) : "No list yet"} · RM{k.perHead}
+              </span>
+              <span className="k-catbar mt-1.5"><span style={{ width: `${done ? 100 : pct}%` }} /></span>
+            </button>
+          );
+        })}
+        <button type="button" onClick={() => setSheet("new")} className="k-kcard k-knew">
+          <span className="k-knew-plus"><Icon name="plus" size={20} /></span>
+          <span className="mt-auto text-[14.5px] font-semibold leading-snug">New kutipan</span>
+          <span className="a-muted text-[12.5px]">Yuran, jersi, trip…</span>
+        </button>
+      </div>
+      {sheet ? <KutipanSheet start={sheet} onClose={() => setSheet(null)} /> : null}
+    </section>
+  );
+}
+
+/* Desktop sidebar: the kutipan as a short list under the menu. */
+export function KutipanSidebar() {
+  const { active } = useKutipan();
+  const [making, setMaking] = useState(false);
+  const all = allKutipanPastes();
+  return (
+    <div className="mt-8">
+      <p className="a-muted mb-1.5 px-3.5 text-[12.5px] font-semibold">Kutipan</p>
+      <ul className="flex flex-col gap-0.5">
+        {all.map(({ kutipan: k, pastes }) => {
+          const { done } = progress(pastes);
+          const on = k.id === active.id;
+          return (
+            <li key={k.id}>
+              <button type="button" aria-current={on ? "true" : undefined} onClick={() => { setActiveKutipan(k.id); navigate("/app"); }}
+                className="a-nav w-full !min-h-10 text-left text-[14px]">
+                <span className={`size-2 shrink-0 rounded-full ${on ? "bg-[var(--accent)]" : done ? "bg-[var(--ok)]" : "bg-[var(--surface-2)]"}`} />
+                <span className="min-w-0 flex-1 truncate">{k.title}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" onClick={() => setMaking(true)} className="a-nav mt-1 w-full !min-h-10 text-left text-[14px]" style={{ color: "var(--accent)" }}>
+        <Icon name="plus" size={16} /> New kutipan
+      </button>
+      {making ? <KutipanSheet start="new" onClose={() => setMaking(false)} /> : null}
+    </div>
+  );
+}
+
+/* A plain "New kutipan" link, for the Paste page. */
+export function NewKutipanLink({ className = "" }: { className?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={className}>
+        <Icon name="plus" size={15} /> New kutipan
+      </button>
+      {open ? <KutipanSheet start="new" onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
 /* The kutipan on screen, as a button that opens the list to switch or start a new one. */
 export function KutipanSwitcher({ className = "" }: { className?: string }) {
   const { active } = useKutipan();
@@ -44,12 +144,12 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-function KutipanSheet({ onClose }: { onClose: () => void }) {
+export function KutipanSheet({ onClose, start = "list" }: { onClose: () => void; start?: "list" | "new" }) {
   const { active } = useKutipan();
-  const [making, setMaking] = useState(false);
+  const [making, setMaking] = useState(start === "new");
   const all = allKutipanPastes();
 
-  if (making) return <Sheet title="New kutipan" onClose={onClose}><NewKutipan onDone={onClose} onBack={() => setMaking(false)} /></Sheet>;
+  if (making) return <Sheet title="New kutipan" onClose={onClose}><NewKutipan onDone={onClose} onBack={start === "new" ? onClose : () => setMaking(false)} /></Sheet>;
 
   return (
     <Sheet title="Your kutipan" onClose={onClose}>

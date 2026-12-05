@@ -203,3 +203,23 @@
 }
 @keyframes k-sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .k-app .k-sheet, .k-app .k-sheet-back { animation: none; } }
+
+/* ---------------- kutipan cards (app/Kutipan.tsx) ---------------- */
+.k-app .k-strip { scroll-snap-type: x proximity; scrollbar-width: none; }
+.k-app .k-strip::-webkit-scrollbar { display: none; }
+.k-app .k-kcard {
+  flex: 0 0 auto; width: 152px; min-height: 104px; display: flex; flex-direction: column; align-items: stretch; text-align: left;
+  padding: 12px 13px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); scroll-snap-align: start;
+  transition: border-color .2s, background-color .2s, transform .18s;
+}
+.k-app .k-kcard:hover { transform: translateY(-1px); }
+.k-app .k-kcard.is-on { border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface) 70%); }
+.k-app .k-kdone { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
+.k-app .k-knew { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: transparent; color: var(--text); }
+.k-app .k-knew-plus { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.k-app .k-newbtn {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 13px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 600; color: #17140f; background: var(--accent); position: relative;
+}
+/* a 44px tap area around the 36px pill */
+.k-app .k-newbtn::after { content: ""; position: absolute; inset: -4px -2px; }

@@ -3,6 +3,7 @@ import type { Row } from "../../logic/types";
 import { formatRM, readList, savePaste, summary, useKutipan } from "../data";
 import { navigate } from "../router";
 import { SAMPLE_TEXT } from "../sample";
+import { NewKutipanLink } from "../Kutipan";
 import { Heading, Icon, In, Notice, RowLine, Tile } from "../ui";
 
 export default function PastePage() {
@@ -63,6 +64,10 @@ export default function PastePage() {
             <span className="a-num block text-[20px] leading-none">{formatRM(active.perHead)}</span>
             <span className="a-muted text-[12.5px]">seorang</span>
           </span>
+        </In>
+        <In i={1} className="a-muted mt-1 flex flex-wrap items-center gap-x-1 text-[13.5px]">
+          <span>Pasting into {active.title}. A different collection?</span>
+          <NewKutipanLink className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--accent)]" />
         </In>
 
         {text ? (

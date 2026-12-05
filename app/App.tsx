@@ -3,6 +3,7 @@ import MoneyPage from "../money/MoneyPage";
 import "./app.css";
 import { SAMPLE_MODE, usePastes } from "./data";
 import Splash from "./Splash";
+import { KutipanSidebar } from "./Kutipan";
 import HistoryPage from "./pages/HistoryPage";
 import HomePage from "./pages/HomePage";
 import PastePage from "./pages/PastePage";
@@ -78,6 +79,7 @@ function Sidebar({ route, warnings }: { route: Route; warnings: number }) {
           </Link>
         ))}
       </nav>
+      <KutipanSidebar />
       <div className="mt-auto px-3.5">
         <SampleChip />
         <p className="a-muted mt-3 text-[13px] leading-snug">Only the bendahari uses Kutip. Members keep the WhatsApp list.</p>
