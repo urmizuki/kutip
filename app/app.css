@@ -291,3 +291,8 @@ html:has(.k-app), html:has(.k-app) body { overscroll-behavior: none; }
 /* icons never squash inside a button; on the narrowest phones the three actions drop them to keep the words */
 .k-app .a-btn > svg { flex-shrink: 0; }
 @media (max-width: 359px) { .k-app .k-actions > .a-btn > svg { display: none; } }
+/* a fast spinner reads as a fast app */
+.k-app .k-spin { width: 16px; height: 16px; border-radius: 999px; border: 2px solid currentColor; border-right-color: transparent; flex-shrink: 0; animation: k-spin 700ms linear infinite; }
+@keyframes k-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .k-app .k-spin { animation-duration: 1.6s; } }
+.k-app textarea:disabled { opacity: .6; }

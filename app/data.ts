@@ -56,6 +56,30 @@ export function readList(text: string): Row[] {
   return parseList(text);
 }
 
+/* Who read the list, so the screen can say so honestly. */
+export type ReadBy = "ilmu" | "rules" | "sample";
+
+/* The ILMU model reads the whole pasted list on the server (POST /api/read -> Row[]); the key never
+   reaches the browser. If the server or ILMU can't answer, Kutip's own reader is the backup. */
+export async function readListAI(text: string): Promise<{ rows: Row[]; by: ReadBy }> {
+  if (SAMPLE_MODE) return { rows: SAMPLE_PASTES[SAMPLE_PASTES.length - 1].rows, by: "sample" };
+  try {
+    const res = await fetch("/api/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (res.ok) {
+      const rows = (await res.json()) as Row[];
+      if (Array.isArray(rows)) return { rows, by: "ilmu" };
+    }
+  } catch {
+    // fall through to the backup reader
+  }
+  return { rows: parseList(text), by: "rules" };
+}
+
 /* ---------------- kutipan ---------------- */
 
 export function getKutipan() {
@@ -108,7 +132,7 @@ export async function getPastes(id = getKutipan().active.id): Promise<Paste[]> {
   return (await res.json()) as Paste[];
 }
 
-export async function savePaste(text: string): Promise<Paste> {
+export async function savePaste(text: string, rows?: Row[]): Promise<Paste> {
   const id = getKutipan().active.id;
   let paste: Paste;
   if (SAMPLE_MODE) {
