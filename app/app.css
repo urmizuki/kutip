@@ -36,13 +36,15 @@
   --num-weight: 600;
   --gap: 14px;
   --ease: cubic-bezier(0.35, 0, 0, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* UI: instant start, soft landing */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  /* sheets, iOS-like */
   --rise: 6px;           /* screens settle in, they don't perform */
   --rise-ms: 280ms;
   --stagger: 20ms;
 
   background: var(--bg);
   color: var(--text);
-  min-height: 100svh;
+  min-height: 100dvh;     /* tracks the visible area as the URL bar shows and hides */
   color-scheme: dark;
 }
 
@@ -68,10 +70,9 @@
 .k-app .a-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
   padding: 0 20px; border-radius: var(--r-btn); font-size: 15px; font-weight: 600;
-  transition: transform 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
 }
-.k-app .a-btn:hover { transform: translateY(-1px); }
-.k-app .a-btn:active { transform: translateY(1px) scale(0.98); }
+.k-app .a-btn:active { transform: scale(0.97); }
 .k-app .a-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 .k-app .a-btn-primary { background: var(--primary); color: var(--on-primary); }
 .k-app .a-btn-accent { background: var(--accent); color: #17140f; }
@@ -88,13 +89,13 @@
 
 .k-app .a-input {
   width: 100%; border-radius: calc(var(--r-card) - 4px); border: 1px solid var(--line); background: var(--bg);
-  color: var(--text); padding: 12px 14px; font-size: 15px; line-height: 1.6; outline: none;
+  color: var(--text); padding: 12px 14px; font-size: 16px; line-height: 1.55; outline: none;
 }
 .k-app .a-input:focus { border-color: var(--text); }
 .k-app .a-input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
 
 .k-app .a-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--on-hero) 14%, transparent); overflow: hidden; }
-.k-app .a-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 1080ms var(--ease) 100ms; }
+.k-app .a-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 
 /* icon tiles: a soft squircle lit in the icon's tone */
 .k-app .a-tile {
@@ -125,7 +126,7 @@
 @keyframes a-rise { from { opacity: 0; transform: translateY(var(--rise)); } to { opacity: 1; transform: none; } }
 .k-app .a-in { animation: a-rise var(--rise-ms) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--stagger) + 60ms); }
 .k-app .a-press { transition: background-color 0.18s ease; }
-.k-app .a-press:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.k-app .a-press:active { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
   .k-app .a-in { animation: none; }
@@ -134,7 +135,7 @@
 
 /* ---------------- paste page ---------------- */
 
-.k-app .k-paste { font-size: 14.5px; line-height: 1.65; color: var(--text); font-variant-numeric: tabular-nums; }
+.k-app .k-paste { font-size: 16px; line-height: 1.65; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* the list as a WhatsApp message: a bubble with a tail and a timestamp */
 .k-app .k-bubble {
@@ -161,7 +162,7 @@
   --sp-ease: cubic-bezier(0.15, 0.75, 0.25, 1);
   position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 6svh; background: #17140f; cursor: pointer;
-  animation: k-sp-out 250ms ease-in 1250ms both;
+  animation: k-sp-out 200ms var(--ease-out) 1250ms both;
 }
 .k-splash-word { display: block; width: 150px; opacity: 0; animation: k-sp-fade 300ms ease-out 500ms both; }
 .k-splash-stage { position: relative; width: min(86vw, 380px); aspect-ratio: 360 / 300; }
@@ -181,27 +182,39 @@
 
 /* ---------------- club money (app/ClubMoney.tsx) ---------------- */
 .k-app .k-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--surface-2); }
-.k-app .k-seg button { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); transition: background-color .2s, color .2s; }
+.k-app .k-seg button { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.k-app .k-seg button:active { transform: scale(0.96); }
 .k-app .k-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 0 rgb(255 255 255 / .05), 0 4px 10px -6px rgb(0 0 0 / .6); }
 /* money in as the full bar, what's spent filled in kunyit */
 .k-app .k-split { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 28%, transparent); overflow: hidden; }
-.k-app .k-split > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 900ms var(--ease); }
+.k-app .k-split > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .k-app .k-catbar { display: block; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.k-app .k-catbar > span { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--text) 45%, var(--surface)); transition: width 500ms var(--ease); }
+.k-app .k-catbar > span { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--text) 45%, var(--surface)); }
 .k-app .k-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--muted); }
 .k-app .k-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.k-app .k-sheet-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .55); animation: k-sp-fade 200ms ease-out both; }
+.k-app .k-sheet-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .55); animation: k-sp-fade 240ms var(--ease-out) both; }
+.k-app .k-sheet-back[data-closing] { animation: k-sheet-fade-out 200ms var(--ease-out) both; }
 .k-app .k-sheet {
   width: 100%; max-width: 520px; max-height: 92svh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 22px 22px 0 0; padding: 20px 18px calc(env(safe-area-inset-bottom) + 20px);
-  animation: k-sheet-up 380ms var(--ease) both;
+  border-radius: 22px 22px 0 0; padding: 20px 18px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  overscroll-behavior: contain;
+  animation: k-sheet-up 360ms var(--ease-drawer) both;
 }
+.k-app [data-closing] > .k-sheet { animation: k-sheet-down 200ms var(--ease-out) both; }
 @media (min-width: 768px) {
   .k-app .k-sheet-back { align-items: center; }
   .k-app .k-sheet { border-radius: 22px; padding: 24px; }
 }
-@keyframes k-sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .k-app .k-sheet, .k-app .k-sheet-back { animation: none; } }
+@keyframes k-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes k-sheet-down { to { transform: translateY(100%); } }
+@keyframes k-sheet-fade-out { to { opacity: 0; } }
+@media (min-width: 768px) {
+  @keyframes k-sheet-up { from { transform: translateY(16px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes k-sheet-down { to { transform: translateY(8px) scale(0.97); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-app .k-sheet, .k-app [data-closing] > .k-sheet { animation: k-sp-fade 160ms ease both; }
+}
 
 /* ---------------- kutipan cards (app/Kutipan.tsx) ---------------- */
 .k-app .k-strip { scroll-snap-type: x proximity; scrollbar-width: none; }
@@ -209,9 +222,9 @@
 .k-app .k-kcard {
   flex: 0 0 auto; width: 152px; min-height: 104px; display: flex; flex-direction: column; align-items: stretch; text-align: left;
   padding: 12px 13px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); scroll-snap-align: start;
-  transition: border-color .2s, background-color .2s, transform .18s;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
-.k-app .k-kcard:hover { transform: translateY(-1px); }
+.k-app .k-kcard:active { transform: scale(0.97); }
 .k-app .k-kcard.is-on { border-color: color-mix(in srgb, var(--text) 55%, transparent); background: var(--surface-2); }
 .k-app .k-kdone { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
 .k-app .k-knew { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: transparent; color: var(--text); }
@@ -227,13 +240,13 @@
 /* rows separated by hairlines on the page background: no box around them */
 .k-app .k-rows > * + * { border-top: 1px solid var(--line); }
 .k-app .k-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 0; border-radius: 0; }
-.k-app .k-row.a-press:hover { background: transparent; }
-.k-app .k-row.a-press:hover .a-tile { background: color-mix(in srgb, var(--text) 14%, var(--surface-2)); }
+.k-app .k-row.a-press:active { background: transparent; }
+.k-app .k-row.a-press:active .a-tile { background: color-mix(in srgb, var(--text) 18%, var(--surface-2)); }
 .k-app .k-actions { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .k-app .k-actions::-webkit-scrollbar { display: none; }
 .k-app .k-actions > * { flex-shrink: 0; }
 .k-app .k-progress { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; max-width: 420px; }
-.k-app .k-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 500ms var(--ease); }
+.k-app .k-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 /* a statement: label left, amount right, the total under a rule */
 .k-app .k-statement > div { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
 .k-app .k-statement dt { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; }
@@ -248,3 +261,30 @@
 /* the three actions share the row evenly on a phone, like Wise's Send / Add money / Request */
 .k-app .k-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 480px; overflow: visible; }
 .k-app .k-actions > .a-btn { padding: 0 10px; gap: 6px; font-size: 14px; white-space: nowrap; }
+
+/* hover lifts only where there is a real pointer: on phones a tap would leave them stuck */
+@media (hover: hover) and (pointer: fine) {
+  .k-app .a-btn:hover:not(:active):not(:disabled) { transform: translateY(-1px); }
+  .k-app .a-press:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+  .k-app .k-row.a-press:hover { background: transparent; }
+  .k-app .k-row.a-press:hover .a-tile { background: color-mix(in srgb, var(--text) 14%, var(--surface-2)); }
+  .k-app .k-kcard:hover:not(:active) { border-color: color-mix(in srgb, var(--text) 30%, transparent); }
+}
+.k-app .k-chip { transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+.k-app .k-chip:active, .k-app .k-newbtn:active { transform: scale(0.97); }
+.k-app .k-newbtn { transition: transform 160ms var(--ease-out); }
+
+/* bars fill with transform, not width: --p is 0..1, set inline */
+.k-app .k-fill { display: block; height: 100%; width: 100%; border-radius: inherit; transform-origin: left center;
+  transform: scaleX(var(--p, 0)); transition: transform 400ms var(--ease-out); }
+
+/* ---------------- feel installed on a phone (mobile-native) ---------------- */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+/* the app owns its scroll: no pull-to-refresh or page bounce behind it (the landing page keeps them) */
+html:has(.k-app), html:has(.k-app) body { overscroll-behavior: none; }
+.k-app button, .k-app a, .k-app [role="button"], .k-app input, .k-app textarea { touch-action: manipulation; }
+/* controls are not text: long-press shouldn't select a label or pop the link callout */
+.k-app button, .k-app .a-tab, .k-app .a-nav, .k-app .k-kcard, .k-app .k-chip, .k-app .k-newbtn {
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.k-app input, .k-app textarea, .k-app select { font-size: 16px; } /* under 16px, iOS zooms into the field */

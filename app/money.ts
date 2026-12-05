@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Spend } from "../logic/types";
+import { datasetFromUrl, moneyFixture } from "./dev/worstcase";
 
 /* Money in and out of the club, for the overview on Home (and for Awang's Money page to reuse).
    Spends use the Spend shape from CONTRACT.md. Money that isn't member fees (a sponsor, a
@@ -34,7 +35,8 @@ export const CATEGORIES: Record<string, string> = {
   other: "Other",
 };
 
-const KEY = "kutip.money.v2";
+const DATASET = datasetFromUrl(); // dev only: ?data=worst|empty|one
+const KEY = DATASET ? `kutip.money.v2.${DATASET}` : "kutip.money.v2";
 const CHANGED = "kutip:money";
 
 /* ---------------- sample data, dated around today so "this month" always has some ---------------- */
@@ -87,7 +89,7 @@ function read(): Book {
   } catch {
     // fall through and reseed
   }
-  const b = sample();
+  const b = DATASET ? moneyFixture(DATASET) : sample();
   localStorage.setItem(KEY, JSON.stringify(b));
   return b;
 }

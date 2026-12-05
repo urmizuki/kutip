@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { createPortal } from "react-dom";
 import { allKutipanPastes, createKutipan, formatRM, setActiveKutipan, summary, useKutipan } from "./data";
 import { navigate } from "./router";
-import { Icon, Tile } from "./ui";
+import { Fill, Icon, Tile, useExit } from "./ui";
 
 /* Progress of one kutipan from its latest paste. */
 function progress(pastes: { rows: Parameters<typeof summary>[0] }[]) {
@@ -45,7 +45,7 @@ export function KutipanStrip() {
               <span className="a-muted mt-auto block text-[12.5px]">
                 {s ? (done ? `All ${s.names} paid` : `${s.paid}/${s.names} paid`) : "No list yet"} · RM{k.perHead}
               </span>
-              <span className="k-catbar mt-1.5"><span style={{ width: `${done ? 100 : pct}%` }} /></span>
+              <span className="k-catbar mt-1.5"><Fill p={(done ? 100 : pct) / 100} /></span>
             </button>
           );
         })}
@@ -123,7 +123,7 @@ export function KutipanSwitcher({ className = "" }: { className?: string }) {
   );
 }
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+function Sheet({ title, onClose, closing, children }: { title: string; onClose: () => void; closing: boolean; children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     addEventListener("keydown", onKey);
@@ -131,7 +131,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
     return () => { removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
   }, [onClose]);
   return createPortal(
-    <div className="k-sheet-back" onClick={onClose}>
+    <div className="k-sheet-back" data-closing={closing ? "" : undefined} onClick={onClose}>
       <div className="k-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="a-h2">{title}</h2>
@@ -144,15 +144,16 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-export function KutipanSheet({ onClose, start = "list" }: { onClose: () => void; start?: "list" | "new" }) {
+export function KutipanSheet({ onClose: done, start = "list" }: { onClose: () => void; start?: "list" | "new" }) {
+  const [closing, onClose] = useExit(done);
   const { active } = useKutipan();
   const [making, setMaking] = useState(start === "new");
   const all = allKutipanPastes();
 
-  if (making) return <Sheet title="New kutipan" onClose={onClose}><NewKutipan onDone={onClose} onBack={start === "new" ? onClose : () => setMaking(false)} /></Sheet>;
+  if (making) return <Sheet title="New kutipan" onClose={onClose} closing={closing}><NewKutipan onDone={onClose} onBack={start === "new" ? onClose : () => setMaking(false)} /></Sheet>;
 
   return (
-    <Sheet title="Your kutipan" onClose={onClose}>
+    <Sheet title="Your kutipan" onClose={onClose} closing={closing}>
       <ul className="flex flex-col gap-2">
         {all.map(({ kutipan: k, pastes }) => {
           const latest = pastes.at(-1);
@@ -171,7 +172,7 @@ export function KutipanSheet({ onClose, start = "list" }: { onClose: () => void;
                   <span className="a-muted block text-[13px]">
                     RM{k.perHead} each · {s ? (done ? `Everyone paid · ${formatRM(s.total)}` : `${s.paid}/${s.names} paid · ${formatRM(s.total)}`) : "No list pasted yet"}
                   </span>
-                  {s && !done ? <span className="k-catbar mt-2"><span style={{ width: `${pct}%` }} /></span> : null}
+                  {s && !done ? <span className="k-catbar mt-2"><Fill p={(pct) / 100} /></span> : null}
                 </span>
                 {on ? <span className="a-pill a-pill-amber">On screen</span> : <Icon name="chevron" size={18} className="a-muted" />}
               </button>

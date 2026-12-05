@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { addMoneyIn, formatMoney, inPeriod, moneySummary, monthName, SOURCES, useMoney, type MoneySource, type Period } from "./money";
 import { allKutipanPastes, summary, useKutipan } from "./data";
-import { Icon, In, Tile } from "./ui";
+import { Fill, Icon, In, Tile, useExit } from "./ui";
 
 
 /* Home's club money, read like a bank statement: in, spent, left. The breakdown opens on a tap. */
@@ -39,7 +39,7 @@ export default function ClubMoney({ i }: { i: number }) {
         </div>
         <div>
           <dt>Spent{period === "month" ? " so far" : ""}
-            <span className="k-split mt-2 block" role="img" aria-label={`${Math.round(spentPct)}% of the money in is spent`}><span style={{ width: `${spentPct}%` }} /></span>
+            <span className="k-split mt-2 block" role="img" aria-label={`${Math.round(spentPct)}% of the money in is spent`}><Fill p={(spentPct) / 100} /></span>
           </dt>
           <dd>−{formatMoney(m.spent)}</dd>
         </div>
@@ -62,7 +62,7 @@ export default function ClubMoney({ i }: { i: number }) {
                 <li key={c.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 text-[14px]">
                   <span>{c.label}</span>
                   <span className="a-num">{formatMoney(c.total)}</span>
-                  <span className="k-catbar col-span-2"><span style={{ width: `${(c.total / maxCat) * 100}%` }} /></span>
+                  <span className="k-catbar col-span-2"><Fill p={c.total / maxCat} /></span>
                 </li>
               ))}
             </ul>
@@ -97,7 +97,8 @@ function today() {
 }
 
 /* A sheet from the bottom on phones, a dialog on desktop. */
-export function AddMoneyIn({ onClose }: { onClose: () => void }) {
+export function AddMoneyIn({ onClose: done }: { onClose: () => void }) {
+  const [closing, onClose] = useExit(done);
   const [source, setSource] = useState<MoneySource>("sponsor");
   const [from, setFrom] = useState("");
   const [amount, setAmount] = useState("");
@@ -126,7 +127,7 @@ export function AddMoneyIn({ onClose }: { onClose: () => void }) {
   // into the app root, so the rise-in transform of the section doesn't trap the fixed sheet
   const root = document.querySelector(".k-app") ?? document.body;
   return createPortal(
-    <div className="k-sheet-back" onClick={onClose}>
+    <div className="k-sheet-back" data-closing={closing ? "" : undefined} onClick={onClose}>
       <form className="k-sheet" role="dialog" aria-modal="true" aria-labelledby="add-in-title" onSubmit={save} onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 id="add-in-title" className="a-h2">Add money in</h2>

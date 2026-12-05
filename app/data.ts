@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { parseList } from "../logic/parseList";
 import type { Paste, Row, Warning } from "../logic/types";
+import { datasetFromUrl, kutipanFixture } from "./dev/worstcase";
 import { SAMPLE_KUTIPAN, SAMPLE_PASTES, SAMPLE_TEXT } from "./sample";
 
 // The list reader (parseList) is still a stub, so the app runs on local sample
@@ -16,10 +17,13 @@ export type Kutipan = { id: string; club: string; title: string; perHead: number
 
 type Store = { kutipan: Kutipan[]; pastes: Record<string, Paste[]>; active: string };
 
-const STORE_KEY = "kutip.kutipan.v1";
+// dev only: ?data=worst|empty|one swaps in a stress-test dataset under its own key
+const DATASET = datasetFromUrl();
+const STORE_KEY = DATASET ? `kutip.kutipan.v1.${DATASET}` : "kutip.kutipan.v1";
 const CHANGED = "kutip:pastes";
 
 function seed(): Store {
+  if (DATASET) return kutipanFixture(DATASET);
   return {
     kutipan: SAMPLE_KUTIPAN.map(({ pastes: _p, ...k }) => k),
     pastes: Object.fromEntries(SAMPLE_KUTIPAN.map((k) => [k.id, SAMPLE_MODE ? k.pastes : []])),

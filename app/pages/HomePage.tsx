@@ -4,7 +4,7 @@ import { formatRM, reminderText, summary, unpaidNames, useKutipan, usePastes } f
 import { KutipanStrip } from "../Kutipan";
 import ClubMoney, { AddMoneyIn } from "../ClubMoney";
 import { Link, navigate } from "../router";
-import { CopyButton, EmptyArt, Icon, In, Notice, Tile } from "../ui";
+import { CopyButton, EmptyArt, Fill, Icon, In, Notice, Tile } from "../ui";
 
 export default function HomePage() {
   const { pastes, error } = usePastes();
@@ -33,7 +33,7 @@ export default function HomePage() {
           of {formatRM(target)} · <span className="text-[var(--text)]">{s.paid} of {s.names} paid</span>
         </p>
         <div className="k-progress mt-3" role="progressbar" aria-valuenow={s.paid} aria-valuemin={0} aria-valuemax={s.names} aria-label="Members paid">
-          <span style={{ width: `${pct}%` }} />
+          <Fill p={(pct) / 100} />
         </div>
         <div className="k-actions mt-6">
           <button type="button" className="a-btn a-btn-accent" onClick={() => navigate("/app/paste")}>
