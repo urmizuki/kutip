@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { createPortal } from "react-dom";
 import { allKutipanPastes, createKutipan, formatRM, setActiveKutipan, summary, useKutipan } from "./data";
 import { navigate } from "./router";
-import { Fill, Icon, Tile, useExit } from "./ui";
+import { EmptyArt, Fill, Icon, Tile, useExit } from "./ui";
 
 /* Progress of one kutipan from its latest paste. */
 function progress(pastes: { rows: Parameters<typeof summary>[0] }[]) {
@@ -189,23 +189,31 @@ export function KutipanSheet({ onClose: done, start = "list" }: { onClose: () =>
 
 const IDEAS = ["Yuran bulan Jan", "Jersi pasukan", "Trip", "Hadiah cikgu"];
 
-function NewKutipan({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+function NewKutipan({ onDone, onBack }: { onDone: () => void; onBack?: () => void }) {
   const { active } = useKutipan();
   const [title, setTitle] = useState("");
   const [perHead, setPerHead] = useState("");
   const [club, setClub] = useState(active.club);
+  const isFirst = !active.id; // no kutipan yet: the club name has no default
   const [error, setError] = useState<string | null>(null);
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => { first.current?.focus(); }, []);
 
-  function make(e: FormEvent) {
+  const [busy, setBusy] = useState(false);
+  async function make(e: FormEvent) {
     e.preventDefault();
     const rm = Number(perHead.replace(/[^\d.]/g, ""));
     if (!title.trim()) return setError("Give the kutipan a name, like “Jersi pasukan”.");
     if (!Number.isFinite(rm) || rm <= 0) return setError("Write how much each person pays.");
-    createKutipan({ title, perHead: Math.round(rm * 100) / 100, club });
-    onDone();
-    navigate("/app/paste");
+    setBusy(true);
+    try {
+      await createKutipan({ title, perHead: Math.round(rm * 100) / 100, club });
+      onDone();
+      navigate("/app/paste");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create the kutipan.");
+      setBusy(false);
+    }
   }
 
   return (
@@ -225,7 +233,7 @@ function NewKutipan({ onDone, onBack }: { onDone: () => void; onBack: () => void
         </label>
         <label className="block">
           <span className="mb-1.5 block text-[14px] font-semibold">Club</span>
-          <input value={club} onChange={(e) => setClub(e.target.value)} maxLength={80} className="a-input" />
+          <input value={club} onChange={(e) => setClub(e.target.value)} maxLength={80} className="a-input" placeholder={isFirst ? "Kelab Koko" : undefined} />
         </label>
       </div>
 
@@ -233,9 +241,25 @@ function NewKutipan({ onDone, onBack }: { onDone: () => void; onBack: () => void
       {error ? <p className="a-warn mt-3 text-[14px]" role="alert">{error}</p> : null}
 
       <div className="mt-5 flex gap-2">
-        <button type="button" className="a-btn a-btn-soft" onClick={onBack}>Back</button>
-        <button type="submit" className="a-btn a-btn-accent flex-1">Create and paste list</button>
+        {onBack ? <button type="button" className="a-btn a-btn-soft" onClick={onBack}>Back</button> : null}
+        <button type="submit" disabled={busy} className="a-btn a-btn-accent flex-1">{busy ? "Creating…" : "Create and paste list"}</button>
       </div>
     </form>
+  );
+}
+
+/* First run: no kutipan yet, so the first thing is to name one. Then Paste opens. */
+export function FirstKutipan() {
+  return (
+    <div className="mx-auto max-w-[520px]">
+      <EmptyArt className="mx-auto mb-6 w-full max-w-[240px]" />
+      <h1 className="a-h1 text-center">Start your first kutipan</h1>
+      <p className="a-muted mx-auto mt-2 mb-6 max-w-[42ch] text-center text-[15px]">
+        Name the collection and how much each person pays. Then paste its WhatsApp chain list and ILMU reads every name.
+      </p>
+      <div className="a-card p-5">
+        <NewKutipan onDone={() => {}} />
+      </div>
+    </div>
   );
 }

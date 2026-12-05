@@ -1,7 +1,11 @@
 import { lazy, Suspense, useEffect } from "react";
 import MoneyPage from "../money/MoneyPage";
 import "./app.css";
-import { SAMPLE_MODE, usePastes } from "./data";
+import { refreshKutipan, SAMPLE_MODE, useMe, usePastes, usePrefetchAll, type Me } from "./data";
+import { AccountButton } from "./Account";
+import Login from "./Login";
+import AdminPage from "./pages/AdminPage";
+import { refreshMoney } from "./money";
 import Splash from "./Splash";
 import { KutipanSidebar } from "./Kutipan";
 import HistoryPage from "./pages/HistoryPage";
@@ -25,18 +29,29 @@ const TABS: { to: Route; label: string; short: string; icon: string }[] = [
 
 export default function App() {
   const route = routeFor(usePath());
+  const { me, setMe } = useMe();
   const { pastes } = usePastes();
+  usePrefetchAll(); // live mode: load every kutipan's pastes for the cards, Club money and Activity
   const warnings = pastes && pastes.length > 1 ? pastes[pastes.length - 1].warnings.length : 0;
 
   useEffect(() => {
-    document.title = `${TABS.find((t) => t.to === route)?.label ?? "Home"} · Kutip`;
+    document.title = `${TABS.find((t) => t.to === route)?.label ?? (route === "/app/admin" ? "Admin" : "Home")} · Kutip`;
   }, [route]);
+
+  // signed in: load this account's kutipan and money
+  const meId = me && me !== "loading" ? me.id : null;
+  useEffect(() => { if (meId) { void refreshKutipan(); void refreshMoney(); } }, [meId]);
+
+  // live mode needs an account; sample and dev data don't
+  if (me === "loading") return <div className="k-app grid place-items-center"><Logo className="h-9 w-auto opacity-70" /></div>;
+  if (me === null && !SAMPLE_MODE && !isDevDataset()) return <div className="k-app"><Login onIn={(m: Me) => setMe(m)} /></div>;
+  const account = me;
 
   return (
     <div className="k-app md:flex">
-      <Sidebar route={route} warnings={warnings} />
+      <Sidebar route={route} warnings={warnings} me={account} />
       <div className="min-w-0 flex-1">
-        <TopBar />
+        <TopBar me={account} />
         {/* key: each screen rises in again when you switch */}
         <main key={route} className="mx-auto w-full max-w-[760px] px-4 pb-[calc(env(safe-area-inset-bottom)+88px)] pt-5 md:px-10 md:pb-16 md:pt-12">
           {route === "/app" ? <HomePage /> : null}
@@ -44,6 +59,7 @@ export default function App() {
           {route === "/app/warnings" ? <WarningsPage /> : null}
           {route === "/app/history" ? <HistoryPage /> : null}
           {route === "/app/money" ? <MoneyPage /> : null}
+          {route === "/app/admin" ? <AdminPage me={account} /> : null}
         </main>
       </div>
       <TabBar route={route} warnings={warnings} />
@@ -68,7 +84,7 @@ function Count({ n }: { n: number }) {
 }
 
 /* desktop: a left rail like a banking dashboard */
-function Sidebar({ route, warnings }: { route: Route; warnings: number }) {
+function Sidebar({ route, warnings, me }: { route: Route; warnings: number; me: Me | null }) {
   return (
     <aside className="a-side sticky top-0 hidden h-svh w-[248px] shrink-0 flex-col px-4 py-7 md:flex">
       <Link to="/" aria-label="Kutip home page" className="px-3.5"><Logo className="h-8 w-auto" /></Link>
@@ -80,22 +96,32 @@ function Sidebar({ route, warnings }: { route: Route; warnings: number }) {
             {t.to === "/app/warnings" ? <Count n={warnings} /> : null}
           </Link>
         ))}
+        {me?.role === "admin" ? (
+          <Link to="/app/admin" aria-current={route === "/app/admin" ? "page" : undefined} className="a-nav">
+            <Icon name="shield" size={19} />
+            <span className="flex-1">Admin</span>
+          </Link>
+        ) : null}
       </nav>
       <KutipanSidebar />
-      <div className="mt-auto px-3.5">
-        <SampleChip />
-        <p className="a-muted mt-3 text-[13px] leading-snug">Only the bendahari uses Kutip. Members keep the WhatsApp list.</p>
+      <div className="mt-auto">
+        {me ? <AccountButton me={me} wide /> : (
+          <div className="px-3.5">
+            <SampleChip />
+            <p className="a-muted mt-3 text-[13px] leading-snug">Only the bendahari uses Kutip. Members keep the WhatsApp list.</p>
+          </div>
+        )}
       </div>
     </aside>
   );
 }
 
 /* phones: logo on top, tabs at the bottom */
-function TopBar() {
+function TopBar({ me }: { me: Me | null }) {
   return (
     <header className="flex items-center gap-3 px-4 pt-4 md:hidden" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 16px)" }}>
       <Link to="/" aria-label="Kutip home page"><Logo className="h-7 w-auto" /></Link>
-      <div className="ml-auto"><SampleChip /></div>
+      <div className="ml-auto flex items-center gap-2"><SampleChip />{me ? <AccountButton me={me} /> : null}</div>
     </header>
   );
 }
@@ -119,4 +145,9 @@ function TabBar({ route, warnings }: { route: Route; warnings: number }) {
       </ul>
     </nav>
   );
+}
+
+/* dev only: ?data=worst|empty|one runs without an account */
+function isDevDataset() {
+  return import.meta.env.DEV && new URLSearchParams(location.search).has("data");
 }

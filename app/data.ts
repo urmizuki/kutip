@@ -9,6 +9,63 @@ import { SAMPLE_KUTIPAN, SAMPLE_PASTES, SAMPLE_TEXT } from "./sample";
 // come from the API.
 export const SAMPLE_MODE = parseList(SAMPLE_TEXT).length === 0;
 
+/* ---------------- accounts (live mode) ---------------- */
+
+export type Me = { id: string; email: string; name: string; role: "admin" | "bendahari" };
+const AUTH = "kutip:auth";
+
+/* Every server call: sends the login cookie; a 401 anywhere sends the app back to Log in. */
+export async function api(path: string, init: RequestInit = {}): Promise<Response> {
+  const res = await fetch(path, {
+    credentials: "same-origin",
+    ...init,
+    headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
+  });
+  if (res.status === 401 && !path.startsWith("/api/auth/login")) window.dispatchEvent(new Event(AUTH));
+  return res;
+}
+
+async function errorText(res: Response, fallback: string) {
+  try {
+    const j = (await res.json()) as { error?: string };
+    return j.error ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function getMe(): Promise<Me | null> {
+  const res = await api("/api/auth/me");
+  return res.ok ? ((await res.json()) as Me) : null;
+}
+
+export async function logIn(email: string, password: string): Promise<Me> {
+  const res = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+  if (!res.ok) throw new Error(await errorText(res, "Could not log in. Check your connection and try again."));
+  return (await res.json()) as Me;
+}
+
+export async function logOut() {
+  await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+  forgetLiveData();
+  window.dispatchEvent(new Event(AUTH));
+}
+
+/* The signed-in account, or null. "loading" until the first check answers. Sample and dev
+   datasets need no login. */
+export function useMe() {
+  const [me, setMe] = useState<Me | null | "loading">(SAMPLE_MODE || DATASET ? null : "loading");
+  useEffect(() => {
+    if (SAMPLE_MODE || DATASET) return;
+    let alive = true;
+    const check = () => getMe().then((m) => { if (alive) setMe(m); }).catch(() => { if (alive) setMe(null); });
+    check();
+    window.addEventListener(AUTH, check);
+    return () => { alive = false; window.removeEventListener(AUTH, check); };
+  }, []);
+  return { me, setMe };
+}
+
 /* A kutipan is one collection: "Kutipan Dis RM50", "Jersi pasukan RM35". The bendahari can run
    many; each keeps its own pastes. The contract has no shape for this yet, so the list of
    kutipan is kept in this browser; in API mode the pastes are asked for per kutipan
@@ -19,11 +76,14 @@ type Store = { kutipan: Kutipan[]; pastes: Record<string, Paste[]>; active: stri
 
 // dev only: ?data=worst|empty|one swaps in a stress-test dataset under its own key
 const DATASET = datasetFromUrl();
-const STORE_KEY = DATASET ? `kutip.kutipan.v1.${DATASET}` : "kutip.kutipan.v1";
+// live data and sample data never share a key, so old sample data in a browser can't leak into the real app
+const STORE_KEY = DATASET ? `kutip.kutipan.v1.${DATASET}` : SAMPLE_MODE ? "kutip.kutipan.v1" : "kutip.kutipan.live.v1";
 const CHANGED = "kutip:pastes";
 
 function seed(): Store {
   if (DATASET) return kutipanFixture(DATASET);
+  // real use starts empty: the bendahari names their first kutipan
+  if (!SAMPLE_MODE) return { kutipan: [], pastes: {}, active: "" };
   return {
     kutipan: SAMPLE_KUTIPAN.map(({ pastes: _p, ...k }) => k),
     pastes: Object.fromEntries(SAMPLE_KUTIPAN.map((k) => [k.id, SAMPLE_MODE ? k.pastes : []])),
@@ -36,7 +96,7 @@ function load(): Store {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const st = JSON.parse(raw) as Store;
-      if (Array.isArray(st.kutipan) && st.kutipan.length && st.pastes && st.active) return st;
+      if (Array.isArray(st.kutipan) && st.pastes && (st.kutipan.length === 0 || st.active)) return st;
     }
   } catch {
     // fall through and reseed
@@ -64,15 +124,11 @@ export type ReadBy = "ilmu" | "rules" | "sample";
 export async function readListAI(text: string): Promise<{ rows: Row[]; by: ReadBy }> {
   if (SAMPLE_MODE) return { rows: SAMPLE_PASTES[SAMPLE_PASTES.length - 1].rows, by: "sample" };
   try {
-    const res = await fetch("/api/read", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-      signal: AbortSignal.timeout(20000),
-    });
+    const res = await api("/api/read", { method: "POST", body: JSON.stringify({ text }), signal: AbortSignal.timeout(20000) });
     if (res.ok) {
       const rows = (await res.json()) as Row[];
-      if (Array.isArray(rows)) return { rows, by: "ilmu" };
+      // the server says whether ILMU read it or its own backup reader did
+      if (Array.isArray(rows)) return { rows, by: res.headers.get("X-Read-By") === "ilmu" ? "ilmu" : "rules" };
     }
   } catch {
     // fall through to the backup reader
@@ -82,18 +138,64 @@ export async function readListAI(text: string): Promise<{ rows: Row[]; by: ReadB
 
 /* ---------------- kutipan ---------------- */
 
+/* Stands in before the first kutipan exists; screens check list.length and ask for one. */
+export const NO_KUTIPAN: Kutipan = { id: "", club: "", title: "", perHead: 0, createdAt: "" };
+
+const live = () => !SAMPLE_MODE && !DATASET;
+let liveKutipan: Kutipan[] | null = null; // live mode: this account's kutipan, null until loaded
+const ACTIVE_KEY = "kutip.active.v1"; // which kutipan is on screen, per device
+
 export function getKutipan() {
+  if (live()) {
+    const list = liveKutipan ?? [];
+    const active = list.find((k) => k.id === localStorage.getItem(ACTIVE_KEY)) ?? list[0] ?? NO_KUTIPAN;
+    return { list, active, loaded: liveKutipan !== null };
+  }
   const st = load();
-  const active = st.kutipan.find((k) => k.id === st.active) ?? st.kutipan[0];
-  return { list: st.kutipan, active };
+  const active = st.kutipan.find((k) => k.id === st.active) ?? st.kutipan[0] ?? NO_KUTIPAN;
+  return { list: st.kutipan, active, loaded: true };
+}
+
+/* Live mode: load this account's kutipan from the server. */
+export async function refreshKutipan() {
+  if (!live()) return;
+  const res = await api("/api/kutipan");
+  if (!res.ok) return;
+  liveKutipan = ((await res.json()) as Kutipan[]).map(({ id, club, title, perHead, createdAt }) => ({ id, club, title, perHead, createdAt }));
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+/* After logging out: nothing of the last account stays on screen. */
+function forgetLiveData() {
+  liveKutipan = null;
+  for (const k of Object.keys(liveCache)) delete liveCache[k];
+  window.dispatchEvent(new Event(CHANGED));
 }
 
 export function setActiveKutipan(id: string) {
+  if (live()) {
+    localStorage.setItem(ACTIVE_KEY, id);
+    window.dispatchEvent(new Event(CHANGED));
+    return;
+  }
   const st = load();
   if (st.kutipan.some((k) => k.id === id)) save({ ...st, active: id });
 }
 
-export function createKutipan(input: { title: string; perHead: number; club?: string }): Kutipan {
+export async function createKutipan(input: { title: string; perHead: number; club?: string }): Promise<Kutipan> {
+  if (live()) {
+    const res = await api("/api/kutipan", {
+      method: "POST",
+      body: JSON.stringify({ title: input.title, perHead: input.perHead, club: input.club?.trim() || getKutipan().list[0]?.club || "My club" }),
+    });
+    if (!res.ok) throw new Error(await errorText(res, "Could not create the kutipan."));
+    const k = (await res.json()) as Kutipan;
+    liveKutipan = [{ id: k.id, club: k.club, title: k.title, perHead: k.perHead, createdAt: k.createdAt }, ...(liveKutipan ?? [])];
+    liveCache[k.id] = [];
+    localStorage.setItem(ACTIVE_KEY, k.id);
+    window.dispatchEvent(new Event(CHANGED));
+    return k;
+  }
   const st = load();
   const k: Kutipan = {
     id: `k-${Date.now()}`,
@@ -119,6 +221,7 @@ export function useKutipan() {
 
 /* Every kutipan with its latest paste, for the switcher and the club money totals. */
 export function allKutipanPastes(): { kutipan: Kutipan; pastes: Paste[] }[] {
+  if (live()) return (liveKutipan ?? []).map((k) => ({ kutipan: k, pastes: withKept(liveCache[k.id] ?? [], k.id) }));
   const st = load();
   return st.kutipan.map((k) => ({ kutipan: k, pastes: withKept(st.pastes[k.id] ?? [], k.id) }));
 }
@@ -184,11 +287,32 @@ export function withKept(pastes: Paste[], kutipanId: string): Paste[] {
 
 /* ---------------- pastes of the kutipan on screen ---------------- */
 
+/* Live mode: each kutipan's pastes as last fetched from the server, so the card row, Club money
+   and Activity can show every kutipan, not just the one on screen. */
+const liveCache: Record<string, Paste[]> = {};
+
+/* Fetch the pastes of every kutipan not fetched yet (once, when the app opens or a kutipan is added). */
+export function usePrefetchAll() {
+  const { list } = useKutipan();
+  const ids = list.map((k) => k.id).join(",");
+  useEffect(() => {
+    if (SAMPLE_MODE || DATASET) return;
+    const missing = list.filter((k) => !(k.id in liveCache));
+    if (!missing.length) return;
+    Promise.all(missing.map((k) => getPastes(k.id).catch(() => { liveCache[k.id] = []; return []; })))
+      .then(() => window.dispatchEvent(new Event(CHANGED)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
+}
+
 export async function getPastes(id = getKutipan().active.id): Promise<Paste[]> {
+  if (!id) return [];
   if (SAMPLE_MODE) return load().pastes[id] ?? [];
-  const res = await fetch(`/api/pastes?collection=${encodeURIComponent(id)}`);
+  const res = await api(`/api/pastes?collection=${encodeURIComponent(id)}`);
   if (!res.ok) throw new Error(apiError("load pastes", res.status));
-  return (await res.json()) as Paste[];
+  const pastes = (await res.json()) as Paste[];
+  liveCache[id] = pastes;
+  return pastes;
 }
 
 export async function savePaste(text: string, rows?: Row[]): Promise<Paste> {
@@ -202,13 +326,13 @@ export async function savePaste(text: string, rows?: Row[]): Promise<Paste> {
     save({ ...st, pastes: { ...st.pastes, [id]: [...before, paste] } });
     return paste;
   }
-  const res = await fetch("/api/pastes", {
+  const res = await api("/api/pastes", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, collectionId: id }),
   });
   if (!res.ok) throw new Error(apiError("save the paste", res.status));
   paste = (await res.json()) as Paste;
+  liveCache[id] = [...(liveCache[id] ?? []), paste];
   window.dispatchEvent(new Event(CHANGED));
   return paste;
 }

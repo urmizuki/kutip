@@ -124,8 +124,9 @@ export function AddMoneyIn({ onClose: done }: { onClose: () => void }) {
     const value = Number(amount.replace(/[^\d.]/g, ""));
     if (!from.trim()) return setError("Write who the money came from.");
     if (!Number.isFinite(value) || value <= 0) return setError("Write an amount above RM0.");
-    addMoneyIn({ source, from: from.trim(), amount: Math.round(value * 100) / 100, date, note: note.trim() || undefined });
-    onClose();
+    addMoneyIn({ source, from: from.trim(), amount: Math.round(value * 100) / 100, date, note: note.trim() || undefined })
+      .then(() => onClose())
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not save it."));
   }
 
   // into the app root, so the rise-in transform of the section doesn't trap the fixed sheet

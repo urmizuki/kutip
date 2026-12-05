@@ -3,7 +3,7 @@ import type { Row } from "../../logic/types";
 import { formatRM, keepEarlier, readListAI, savePaste, summary, useKutipan, usePastes, type ReadBy } from "../data";
 import { navigate } from "../router";
 import { SAMPLE_TEXT } from "../sample";
-import { NewKutipanLink } from "../Kutipan";
+import { FirstKutipan, NewKutipanLink } from "../Kutipan";
 import { Heading, Icon, In, Notice, RowLine, Tile } from "../ui";
 
 export default function PastePage() {
@@ -56,6 +56,8 @@ export default function PastePage() {
       setBusy(false);
     }
   }
+
+  if (!active.id) return <FirstKutipan />;
 
   if (rows === null) {
     const lines = text.split("\n").filter((l) => l.trim()).length;
