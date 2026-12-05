@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { parseList } from "../logic/parseList";
 import { compareLists } from "../logic/compareLists";
-import { ilmuConfigFromEnv } from "./ilmu";
+import { ilmuConfigFromEnv, ilmuVision } from "./ilmu";
 import { readWithIlmu } from "./read";
 import {
   clearAttempts, clearSessionCookie, hashPassword, hashToken, newSessionToken, noteFailedAttempt, readSessionToken,
@@ -12,21 +12,39 @@ import {
   type AuthedRequest,
 } from "./auth";
 import {
-  addKutipan, addMoneyIn, addPaste, addSpend, createSession, createUser, deleteSession, findUserByEmail, findUserById,
-  getKutipan, getMoneyIn, getPastes, getSpends, listKutipan, listUsers, ready, setPassword, setRepaid, usingDb,
-  type Kutipan, type MoneyIn, type Role, type User,
+  addKutipan, addMoneyIn, addPaste, addReceipt, addSpend, createSession, createUser, deleteSession, findSpend, findUserByEmail, findUserById,
+  getKutipan, getMoneyIn, getPastes, getReceipt, getSpends, listKutipan, listUsers, ready, setPassword, setRepaid, usingDb,
+  type Kutipan, type MoneyIn, type Receipt, type Role, type User,
 } from "./store";
 import { budget } from "./budget";
 import type { Paste, Row, Spend } from "../logic/types";
 
 const app = express();
 app.set("trust proxy", true); // Railway and Vercel sit in front; needed to see https for the Secure cookie
+// Receipt photos (POST /api/receipt) are photo-sized: the skip below dispatches them straight
+// to receiptRouter (5MB cap, login checked inside) before the global 1mb parser ever runs.
+app.use("/api/receipt", (req, res, next) => {
+  if (req.method === "POST") return receiptRouter(req, res);
+  next();
+});
 app.use(express.json({ limit: "1mb" }));
 
 const userOf = (req: Request) => (req as AuthedRequest).user;
 /* the admin sees every account's data; a bendahari only their own */
 const scope = (u: User) => (u.role === "admin" ? null : u.id);
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+/* the JSON object in a model answer, fences and prose stripped; null if there isn't one */
+function toJson(answer: string): Record<string, unknown> | null {
+  const cleaned = answer.replace(/```(?:json)?/gi, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1)) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, db: usingDb() ? "postgres" : "memory" });
@@ -65,6 +83,38 @@ app.post("/api/auth/logout", async (req, res) => {
 
 // Everything below needs a logged-in account.
 app.use("/api", (req, res, next) => (req.path === "/public" ? next() : requireUser(req, res, next)));
+
+/* Receipt photos: the request skips the global 1mb parser (see top of file), so the body is
+   buffered here with its own 5MB cap. The login gate runs after the body is in. */
+function receiptRouter(req: Request, res: Response) {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  let tooLarge = false;
+  req.on("data", (c: Buffer) => {
+    size += c.length;
+    if (size > 5 * 1024 * 1024) {
+      tooLarge = true;
+      return;
+    }
+    chunks.push(c);
+  });
+  req.on("error", () => {
+    /* the stream died; nothing more to answer */
+  });
+  req.on("end", () => {
+    if (tooLarge) {
+      res.status(413).json({ error: "That photo is over 5MB. Take the picture again, or crop it first." });
+      return;
+    }
+    try {
+      req.body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+    } catch {
+      res.status(400).json({ error: "That body isn't valid JSON." });
+      return;
+    }
+    requireUser(req, res, () => void receiptHandler(req, res));
+  });
+}
 
 app.get("/api/auth/me", (req, res) => {
   res.json(userOf(req));
@@ -198,13 +248,19 @@ app.get("/api/spends", async (req, res) => {
   res.json(await getSpends(scope(userOf(req))));
 });
 
-// Add a shop receipt. Accepts the Spend shape without id and repaid (repaid starts false).
+// Add a shop receipt spend. Accepts the Spend shape without id and repaid (repaid starts
+// false); receiptId links it to a photo read earlier via /api/receipt.
 app.post("/api/spends", async (req, res) => {
   const b = req.body ?? {};
   const total = Number(b.total);
   const shop = str(b.shop, 120);
   if (!shop || !Number.isFinite(total) || total <= 0) return void res.status(400).json({ error: "A spend needs a shop name and a total above 0." });
-  const spend: Spend = {
+  const receiptId = str(b.receiptId, 80);
+  if (receiptId) {
+    const receipt = await getReceipt(receiptId, scope(userOf(req)));
+    if (!receipt) return void res.status(404).json({ error: "No receipt with that id in your account." });
+  }
+  const spend: Spend & { receiptId?: string } = {
     id: randomUUID(),
     date: typeof b.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : new Date().toISOString().slice(0, 10),
     shop,
@@ -212,9 +268,59 @@ app.post("/api/spends", async (req, res) => {
     category: str(b.category, 40) || "other",
     paidBy: str(b.paidBy, 120) || "club",
     repaid: false,
+    ...(receiptId ? { receiptId } : {}),
   };
   await addSpend(spend, userOf(req).id);
   res.json(spend);
+});
+
+// Send a receipt photo ("data:image/jpeg;base64,..."); ILMU vision reads the shop, date and
+// total off it, and the photo is kept in the database to attach to a spend later.
+async function receiptHandler(req: Request, res: Response) {
+  const image = typeof req.body?.image === "string" ? req.body.image : "";
+  if (!/^data:image\/(png|jpe?g|webp);base64,/.test(image)) {
+    return void res.status(400).json({ error: "Send the photo as a data:image/jpeg;base64,... string." });
+  }
+  if (!image.includes(",")) return void res.status(400).json({ error: "That data URL has no image data in it." });
+
+  const config = ilmuConfigFromEnv();
+  let shop = "", date = "", total: number | null = null;
+  if (config) {
+    try {
+      const answer = await ilmuVision(
+        config,
+        `This is a photo of a shop receipt. Return ONLY valid JSON: {"shop": string, "date": string, "total": number}. "shop" is the shop's name, "date" is the receipt date as YYYY-MM-DD (today is ${new Date().toISOString().slice(0, 10)}), "total" is the final amount paid as a number. If the date isn't readable, use today's date. No explanations, no markdown fences.`,
+        image,
+      );
+      const parsed = toJson(answer) as { shop?: unknown; date?: unknown; total?: unknown } | null;
+      if (parsed && typeof parsed.shop === "string" && parsed.shop.trim()) {
+        shop = parsed.shop.trim().slice(0, 120);
+        date = typeof parsed.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) ? parsed.date : "";
+        total = typeof parsed.total === "number" && Number.isFinite(parsed.total) && parsed.total > 0 ? Math.round(parsed.total * 100) / 100 : null;
+      }
+    } catch (err) {
+      console.warn(`receipt: ILMU vision failed: ${err instanceof Error ? err.message : err}`);
+    }
+  } else {
+    console.warn("receipt: no ILMU_API_KEY, saving the photo without shop/date/total");
+  }
+  if (!shop || total === null) {
+    return void res.status(422).json({ error: "Couldn't read the shop and total from that photo. Enter them by hand." });
+  }
+  const receipt: Receipt = { id: randomUUID(), shop, date: date || new Date().toISOString().slice(0, 10), total };
+  await addReceipt(receipt, image, userOf(req).id);
+  res.status(201).json({ receiptId: receipt.id, shop: receipt.shop, date: receipt.date, total: receipt.total });
+}
+
+// The saved photo of a spend, for checking the numbers against it. Only the
+// account that read it (or the admin) may see it.
+app.get("/api/spends/:id/receipt", async (req, res) => {
+  const spend = await findSpend(req.params.id, scope(userOf(req)));
+  const spendWithReceipt = spend as (Spend & { receiptId?: string }) | null;
+  if (!spendWithReceipt || !spendWithReceipt.receiptId) return void res.status(404).json({ error: "No receipt attached to that spend." });
+  const found = await getReceipt(spendWithReceipt.receiptId, scope(userOf(req)));
+  if (!found) return void res.status(404).json({ error: "No receipt with that id." });
+  res.json(found); // { receipt: {id, shop, date, total}, image }
 });
 
 // Mark a member-paid receipt as paid back.

@@ -87,6 +87,15 @@ const SCHEMA = `
     note        TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+  CREATE TABLE IF NOT EXISTS receipts (
+    id          TEXT PRIMARY KEY,
+    owner_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    image       TEXT NOT NULL,        -- data URL the browser sent ("data:image/jpeg;base64,...")
+    shop        TEXT NOT NULL,
+    date        DATE NOT NULL,
+    total       NUMERIC(12,2) NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
 `;
 
 async function q<T extends QueryResultRow>(text: string, params?: unknown[]): Promise<QueryResult<T>> {
@@ -265,6 +274,45 @@ export async function setRepaid(id: string, repaid: boolean, ownerId: string | n
   return rows[0] ? spendOut(rows[0]) : null;
 }
 
+/* ---------------- receipts (shop receipt photos) ---------------- */
+
+export type Receipt = { id: string; shop: string; date: string; total: number };
+type ReceiptRow = { id: string; shop: string; date: Date; total: string; image: string };
+
+const receiptOut = (r: ReceiptRow): Receipt => ({ id: r.id, shop: r.shop, date: ymd(r.date), total: Number(r.total) });
+
+export async function addReceipt(receipt: Receipt, image: string, ownerId: string): Promise<void> {
+  if (!pool) {
+    mem.receipts.push({ ...receipt, image, ownerId });
+    return;
+  }
+  await q("INSERT INTO receipts (id, owner_id, image, shop, date, total) VALUES ($1, $2, $3, $4, $5, $6)", [
+    receipt.id, ownerId, image, receipt.shop, receipt.date, receipt.total,
+  ]);
+}
+
+/* The saved photo, only for the account that read it (or the admin). */
+export async function getReceipt(id: string, ownerId: string | null): Promise<{ receipt: Receipt; image: string } | null> {
+  if (!pool) {
+    const r = mem.receipts.find((x) => x.id === id && (ownerId === null || x.ownerId === ownerId));
+    if (!r) return null;
+    const { image, ownerId: _o, ...receipt } = r;
+    return { receipt, image };
+  }
+  const { rows } = ownerId === null
+    ? await q<ReceiptRow>("SELECT id, shop, date, total, image FROM receipts WHERE id = $1", [id])
+    : await q<ReceiptRow>("SELECT id, shop, date, total, image FROM receipts WHERE id = $1 AND owner_id = $2", [id, ownerId]);
+  if (!rows[0]) return null;
+  return { receipt: receiptOut(rows[0]), image: rows[0].image };
+}
+
+/* The spend's receipt id, so GET /api/spends/:id/receipt can look it up with
+   the spend's owner check; ownerId null = admin. */
+export async function findSpend(id: string, ownerId: string | null): Promise<Spend | null> {
+  const spends = await getSpends(ownerId);
+  return spends.find((s) => s.id === id) ?? null;
+}
+
 /* ---------------- money in (sponsors, donations, grants) ---------------- */
 
 type MoneyInRow = { id: string; date: Date; source: string; from_name: string; amount: string; note: string | null };
@@ -299,4 +347,5 @@ export const mem = {
   pastes: [] as MemPaste[],
   spends: [] as (Spend & { ownerId: string })[],
   moneyIn: [] as (MoneyIn & { ownerId: string })[],
+  receipts: [] as (Receipt & { image: string; ownerId: string })[],
 };
