@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Paste } from "../../logic/types";
 import { formatRM, formatTime, resetSample, SAMPLE_MODE, summary, usePastes } from "../data";
+import { resetMoney } from "../money";
 import { navigate } from "../router";
 import { EmptyArt, Heading, Icon, In, Notice, RowLine, Tile } from "../ui";
 
@@ -36,7 +37,7 @@ export default function HistoryPage() {
       {SAMPLE_MODE ? (
         <In i={pastes.length + 2} className="a-muted mt-10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]">
           <span>These are sample pastes until the list reader is connected.</span>
-          <button type="button" onClick={() => { resetSample(); setOpen(null); }} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" style={{ color: "var(--text)" }}>Reset sample</button>
+          <button type="button" onClick={() => { resetSample(); resetMoney(); setOpen(null); }} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" style={{ color: "var(--text)" }}>Reset sample</button>
         </In>
       ) : null}
     </div>

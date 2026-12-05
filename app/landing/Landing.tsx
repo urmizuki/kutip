@@ -420,7 +420,7 @@ function PasteList() {
       <div data-fx className="relative mx-auto flex h-full max-w-[1200px] flex-col items-center justify-center px-5 text-center">
         <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Paste the list, get a clean table</h2>
         <p className="mt-5 max-w-[56ch] text-lg text-paper/90">
-          One line per person. Kutip reads the name, the ✅ or “dah”, and the amount, then lets you check the table before it saves.
+          One line per person. ILMU reads the name, the ✅ or “dah”, and the amount, then you check the table before it saves.
         </p>
         <p className="mt-2 text-xs text-paper/70">Example clubs and amounts, for illustration.</p>
         <div className="mt-7"><Button href={APP} tone="paper">See how it reads</Button></div>
@@ -484,9 +484,9 @@ function Ilmu() {
   return (
     <section className="border-t border-paper/10 bg-ink px-5 py-24 text-paper md:py-32 lg:flex lg:h-[100svh] lg:items-center lg:py-0">
       <div data-fx className="mx-auto w-full max-w-[1100px] text-center">
-        <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Messy lines? ILMU reads them</h2>
+        <h2 className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Messy list? ILMU reads it</h2>
         <p className="mx-auto mt-5 max-w-[58ch] text-lg text-paper/85">
-          When a line doesn’t fit the pattern, Kutip sends only that text to the ILMU model to tidy it. You check every suggestion before it counts.
+          Kutip sends the pasted list to the ILMU model, which reads every line however it’s typed: the name, the ✅ or “dh”, and the amount. You check the table before anything saves.
         </p>
         <div className="mt-7"><Button href="#how" tone="paper">How it works</Button></div>
         <div className="mt-14 grid items-center gap-8 md:grid-cols-[1fr_auto_1fr] lg:mt-10">
@@ -580,7 +580,7 @@ function Close() {
       <h2 data-reveal className="font-serif text-[clamp(2.4rem,4.4vw,4rem)] leading-none tracking-[-0.015em]">Stop reposting the name list</h2>
       <div data-reveal="2" className="mt-8"><Button href={APP}>Paste your list</Button></div>
       <p className="mx-auto mt-16 max-w-[70ch] text-xs text-muted">
-        Kutip never collects bank details, bank screenshots or IC numbers. Member payments stay between members and the bendahari; Kutip only reads the list.
+        Kutip never collects bank details, bank screenshots or IC numbers. Member payments stay between members and the bendahari. The pasted list goes to the ILMU model to be read; nothing else is shared.
       </p>
     </section>
   );

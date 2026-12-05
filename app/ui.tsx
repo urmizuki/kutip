@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Row } from "../logic/types";
 import { copy, formatRM } from "./data";
 
@@ -217,4 +217,22 @@ export function EmptyArt({ className = "" }: { className?: string }) {
       </g>
     </svg>
   );
+}
+
+/* The filled part of a bar; p is 0..1. Grows with transform (GPU), not width. */
+export function Fill({ p }: { p: number }) {
+  return <span className="k-fill" style={{ "--p": Math.max(0, Math.min(1, p)) } as CSSProperties} />;
+}
+
+/* Close a sheet after its exit animation: returns [closing, close]. Exit is faster than enter. */
+export function useExit(onClose: () => void, ms = 200): [boolean, () => void] {
+  const [closing, setClosing] = useState(false);
+  const started = useRef(false);
+  const close = useCallback(() => {
+    if (started.current) return;
+    started.current = true;
+    setClosing(true);
+    window.setTimeout(onClose, matchMedia("(prefers-reduced-motion: reduce)").matches ? 160 : ms);
+  }, [onClose, ms]);
+  return [closing, close];
 }

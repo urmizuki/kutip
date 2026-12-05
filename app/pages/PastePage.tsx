@@ -1,8 +1,9 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { Row } from "../../logic/types";
-import { COLLECTION, formatRM, readList, savePaste, summary } from "../data";
+import { formatRM, readListAI, savePaste, summary, useKutipan, type ReadBy } from "../data";
 import { navigate } from "../router";
 import { SAMPLE_TEXT } from "../sample";
+import { NewKutipanLink } from "../Kutipan";
 import { Heading, Icon, In, Notice, RowLine, Tile } from "../ui";
 
 export default function PastePage() {
@@ -11,6 +12,9 @@ export default function PastePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const [by, setBy] = useState<ReadBy>("sample");
+  const { active } = useKutipan();
   const area = useRef<HTMLTextAreaElement>(null);
 
   // one tap on phones that allow it; otherwise fall back to the box below
@@ -25,11 +29,15 @@ export default function PastePage() {
     area.current?.focus();
   }
 
-  function read(e: FormEvent) {
+  async function read(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || reading) return;
     setError(null);
-    setRows(readList(text));
+    setReading(true);
+    const result = await readListAI(text);
+    setReading(false);
+    setBy(result.by);
+    setRows(result.rows);
     window.scrollTo(0, 0);
   }
 
@@ -37,7 +45,7 @@ export default function PastePage() {
     setBusy(true);
     setError(null);
     try {
-      await savePaste(text);
+      await savePaste(text, rows ?? undefined);
       navigate("/app/warnings");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -55,13 +63,17 @@ export default function PastePage() {
         <In i={1} className="a-hero flex items-center gap-4 p-4 md:p-5">
           <Tile icon="paste" tone="amber" size="lg" />
           <span className="min-w-0 flex-1">
-            <span className="a-muted block text-[13px]">{COLLECTION.club}</span>
-            <span className="a-h2 block truncate">{COLLECTION.title}</span>
+            <span className="a-muted block text-[13px]">{active.club}</span>
+            <span className="a-h2 block truncate">{active.title}</span>
           </span>
           <span className="text-right">
-            <span className="a-num block text-[20px] leading-none">{formatRM(COLLECTION.perHead)}</span>
+            <span className="a-num block text-[20px] leading-none">{formatRM(active.perHead)}</span>
             <span className="a-muted text-[12.5px]">seorang</span>
           </span>
+        </In>
+        <In i={1} className="a-muted mt-1 flex flex-wrap items-center gap-x-1 text-[13.5px]">
+          <span>Pasting into {active.title}. A different collection?</span>
+          <NewKutipanLink className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--accent)]" />
         </In>
 
         {text ? (
@@ -71,7 +83,7 @@ export default function PastePage() {
               <span className="a-muted">ready to read</span>
               <button type="button" onClick={() => setText("")} className="a-muted ml-auto font-semibold hover:underline">Clear</button>
             </div>
-            <textarea ref={area} value={text} onChange={(e) => setText(e.target.value)} rows={12} aria-label="The chain list"
+            <textarea ref={area} readOnly={reading} value={text} onChange={(e) => setText(e.target.value)} rows={12} aria-label="The chain list"
               className="k-paste block w-full resize-y bg-transparent px-4 py-3 outline-none" />
           </In>
         ) : (
@@ -92,7 +104,10 @@ export default function PastePage() {
 
         {text ? (
           <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+68px)] z-10 mt-4 md:bottom-6">
-            <button type="submit" className="a-btn a-btn-accent w-full shadow-lg sm:w-auto">Read list <Icon name="arrow" size={17} /></button>
+            <button type="submit" disabled={reading} aria-busy={reading} className="a-btn a-btn-accent w-full shadow-lg sm:w-auto">
+              {reading ? <><span className="k-spin" aria-hidden="true" /> ILMU is reading the list…</> : <>Read list <Icon name="arrow" size={17} /></>}
+            </button>
+            <p className="a-muted mt-2 text-[13px]" aria-live="polite">{reading ? "Usually a few seconds. Kutip sends only this list." : ""}</p>
           </div>
         ) : null}
 
@@ -119,7 +134,8 @@ export default function PastePage() {
 
   return (
     <div>
-      <Heading sub="Skim it before saving. Ticked lines without an amount are shaded.">Check before saving</Heading>
+      <Heading sub="Check the names and amounts before saving. Ticked lines without an amount are shaded.">Check before saving</Heading>
+      <ReadByLine by={by} />
       {error ? <Notice>{error}</Notice> : null}
 
       {rows.length === 0 ? (
@@ -180,5 +196,20 @@ function ChatBubble() {
       </ol>
       <span className="k-bubble-time">9:41 ✓✓</span>
     </div>
+  );
+}
+
+/* Says who read the list, and never claims ILMU when it wasn't ILMU. */
+function ReadByLine({ by }: { by: ReadBy }) {
+  const text = {
+    ilmu: "Read by ILMU. It can still misread a messy line, so skim before you save.",
+    rules: "ILMU couldn't be reached, so Kutip's own reader read this list. Check it carefully before you save.",
+    sample: "This is the sample list. Once the server is connected, ILMU reads the lists you paste.",
+  }[by];
+  return (
+    <In i={1} className="-mt-2 mb-5 flex items-start gap-2.5">
+      <span className={`a-pill ${by === "ilmu" ? "a-pill-amber" : "a-pill-muted"} shrink-0`}>{by === "ilmu" ? "ILMU" : by === "rules" ? "Backup reader" : "Sample"}</span>
+      <p className="a-muted text-[13.5px] leading-snug">{text}</p>
+    </In>
   );
 }
