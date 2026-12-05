@@ -2,9 +2,10 @@ import express, { type Request, type Response } from "express";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { parseList, parseListAI } from "../logic/parseList";
+import { parseList } from "../logic/parseList";
 import { compareLists } from "../logic/compareLists";
-import { ilmuConfigFromEnv, ilmuChat } from "./ilmu";
+import { ilmuConfigFromEnv } from "./ilmu";
+import { readWithIlmu } from "./read";
 import {
   clearAttempts, clearSessionCookie, hashPassword, hashToken, newSessionToken, noteFailedAttempt, readSessionToken,
   requireAdmin, requireUser, SESSION_DAYS, setSessionCookie, tooManyAttempts, validEmail, validPassword, verifyPassword,
@@ -149,22 +150,12 @@ async function ownKutipan(req: Request, res: Response, id: unknown): Promise<Kut
 
 /* ---------------- lists ---------------- */
 
-// The ILMU model reads the whole pasted list (one call); the rules-based parseList inside
-// parseListAI is the fallback when ILMU is unavailable. X-Read-By says which one read it.
+// The ILMU model reads the whole pasted list (one call); the rules reader is the backup.
+// X-Read-By says which one was actually used.
 app.post("/api/read", async (req, res) => {
   const text = typeof req.body?.text === "string" ? req.body.text : "";
   if (!text.trim()) return void res.status(400).json({ error: "Paste the list text first." });
-  const config = ilmuConfigFromEnv();
-  let by = "rules";
-  const rows = config
-    ? await parseListAI(text, async (prompt) => {
-        const answer = await ilmuChat(config, prompt);
-        by = "ilmu";
-        return answer;
-      })
-    : parseList(text);
-  // parseListAI falls back to the rules quietly (bad JSON, no rows): then it wasn't ILMU's reading
-  if (by === "ilmu" && JSON.stringify(rows) === JSON.stringify(parseList(text))) by = "rules";
+  const { rows, by } = await readWithIlmu(text, ilmuConfigFromEnv());
   res.setHeader("X-Read-By", by);
   res.json(rows satisfies Row[]);
 });
@@ -184,8 +175,7 @@ app.post("/api/pastes", async (req, res) => {
       .map((r) => ({ name: r.name.trim().slice(0, 120), paid: r.paid, amount: typeof r.amount === "number" && Number.isFinite(r.amount) ? r.amount : null, raw: typeof r.raw === "string" ? r.raw.slice(0, 300) : "" }));
     if (rows.length === 0 && text.trim()) rows = parseList(text);
   } else if (text.trim()) {
-    const config = ilmuConfigFromEnv();
-    rows = config ? await parseListAI(text, (prompt) => ilmuChat(config, prompt)) : parseList(text);
+    rows = (await readWithIlmu(text, ilmuConfigFromEnv())).rows;
   } else {
     return void res.status(400).json({ error: "Send { text } or { rows }." });
   }
