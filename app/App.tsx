@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import MoneyPage from "../money/MoneyPage";
 import "./app.css";
-import { SAMPLE_MODE, usePastes } from "./data";
+import { SAMPLE_MODE, usePastes, usePrefetchAll } from "./data";
 import Splash from "./Splash";
 import { KutipanSidebar } from "./Kutipan";
 import HistoryPage from "./pages/HistoryPage";
@@ -26,6 +26,7 @@ const TABS: { to: Route; label: string; short: string; icon: string }[] = [
 export default function App() {
   const route = routeFor(usePath());
   const { pastes } = usePastes();
+  usePrefetchAll(); // live mode: load every kutipan's pastes for the cards, Club money and Activity
   const warnings = pastes && pastes.length > 1 ? pastes[pastes.length - 1].warnings.length : 0;
 
   useEffect(() => {

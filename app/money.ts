@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Spend } from "../logic/types";
+import { SAMPLE_MODE } from "./data";
 import { datasetFromUrl, moneyFixture } from "./dev/worstcase";
 
 /* Money in and out of the club, for the overview on Home (and for Awang's Money page to reuse).
@@ -36,7 +37,7 @@ export const CATEGORIES: Record<string, string> = {
 };
 
 const DATASET = datasetFromUrl(); // dev only: ?data=worst|empty|one
-const KEY = DATASET ? `kutip.money.v2.${DATASET}` : "kutip.money.v2";
+const KEY = DATASET ? `kutip.money.v2.${DATASET}` : SAMPLE_MODE ? "kutip.money.v2" : "kutip.money.live.v1";
 const CHANGED = "kutip:money";
 
 /* ---------------- sample data, dated around today so "this month" always has some ---------------- */
@@ -89,7 +90,8 @@ function read(): Book {
   } catch {
     // fall through and reseed
   }
-  const b = DATASET ? moneyFixture(DATASET) : sample();
+  // real use starts with no money in or out; only what the bendahari adds
+  const b = DATASET ? moneyFixture(DATASET) : SAMPLE_MODE ? sample() : { spends: [], income: [] };
   localStorage.setItem(KEY, JSON.stringify(b));
   return b;
 }

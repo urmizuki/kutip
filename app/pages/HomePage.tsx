@@ -1,15 +1,16 @@
 import { useState } from "react";
 import Activity from "../Activity";
 import { formatRM, reminderText, summary, unpaidNames, useKutipan, usePastes, type KeptRow } from "../data";
-import { KutipanStrip } from "../Kutipan";
+import { FirstKutipan, KutipanStrip } from "../Kutipan";
 import ClubMoney, { AddMoneyIn } from "../ClubMoney";
 import { Link, navigate } from "../router";
 import { CopyButton, EmptyArt, Fill, Icon, In, Notice, Tile } from "../ui";
 
 export default function HomePage() {
   const { pastes, error } = usePastes();
-  const { active } = useKutipan();
+  const { active, list } = useKutipan();
   const [adding, setAdding] = useState(false);
+  if (list.length === 0) return <FirstKutipan />;
   if (error) return <Notice>{error}</Notice>;
   if (!pastes) return <p className="a-muted py-10">Loading…</p>;
   if (pastes.length === 0) {

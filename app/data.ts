@@ -19,11 +19,14 @@ type Store = { kutipan: Kutipan[]; pastes: Record<string, Paste[]>; active: stri
 
 // dev only: ?data=worst|empty|one swaps in a stress-test dataset under its own key
 const DATASET = datasetFromUrl();
-const STORE_KEY = DATASET ? `kutip.kutipan.v1.${DATASET}` : "kutip.kutipan.v1";
+// live data and sample data never share a key, so old sample data in a browser can't leak into the real app
+const STORE_KEY = DATASET ? `kutip.kutipan.v1.${DATASET}` : SAMPLE_MODE ? "kutip.kutipan.v1" : "kutip.kutipan.live.v1";
 const CHANGED = "kutip:pastes";
 
 function seed(): Store {
   if (DATASET) return kutipanFixture(DATASET);
+  // real use starts empty: the bendahari names their first kutipan
+  if (!SAMPLE_MODE) return { kutipan: [], pastes: {}, active: "" };
   return {
     kutipan: SAMPLE_KUTIPAN.map(({ pastes: _p, ...k }) => k),
     pastes: Object.fromEntries(SAMPLE_KUTIPAN.map((k) => [k.id, SAMPLE_MODE ? k.pastes : []])),
@@ -36,7 +39,7 @@ function load(): Store {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const st = JSON.parse(raw) as Store;
-      if (Array.isArray(st.kutipan) && st.kutipan.length && st.pastes && st.active) return st;
+      if (Array.isArray(st.kutipan) && st.pastes && (st.kutipan.length === 0 || st.active)) return st;
     }
   } catch {
     // fall through and reseed
@@ -82,9 +85,12 @@ export async function readListAI(text: string): Promise<{ rows: Row[]; by: ReadB
 
 /* ---------------- kutipan ---------------- */
 
+/* Stands in before the first kutipan exists; screens check list.length and ask for one. */
+export const NO_KUTIPAN: Kutipan = { id: "", club: "", title: "", perHead: 0, createdAt: "" };
+
 export function getKutipan() {
   const st = load();
-  const active = st.kutipan.find((k) => k.id === st.active) ?? st.kutipan[0];
+  const active = st.kutipan.find((k) => k.id === st.active) ?? st.kutipan[0] ?? NO_KUTIPAN;
   return { list: st.kutipan, active };
 }
 
@@ -120,7 +126,8 @@ export function useKutipan() {
 /* Every kutipan with its latest paste, for the switcher and the club money totals. */
 export function allKutipanPastes(): { kutipan: Kutipan; pastes: Paste[] }[] {
   const st = load();
-  return st.kutipan.map((k) => ({ kutipan: k, pastes: withKept(st.pastes[k.id] ?? [], k.id) }));
+  const source = SAMPLE_MODE || DATASET ? st.pastes : liveCache;
+  return st.kutipan.map((k) => ({ kutipan: k, pastes: withKept(source[k.id] ?? [], k.id) }));
 }
 
 /* ---------------- payments kept when a re-paste loses them ---------------- */
@@ -184,11 +191,32 @@ export function withKept(pastes: Paste[], kutipanId: string): Paste[] {
 
 /* ---------------- pastes of the kutipan on screen ---------------- */
 
+/* Live mode: each kutipan's pastes as last fetched from the server, so the card row, Club money
+   and Activity can show every kutipan, not just the one on screen. */
+const liveCache: Record<string, Paste[]> = {};
+
+/* Fetch the pastes of every kutipan not fetched yet (once, when the app opens or a kutipan is added). */
+export function usePrefetchAll() {
+  const { list } = useKutipan();
+  const ids = list.map((k) => k.id).join(",");
+  useEffect(() => {
+    if (SAMPLE_MODE || DATASET) return;
+    const missing = list.filter((k) => !(k.id in liveCache));
+    if (!missing.length) return;
+    Promise.all(missing.map((k) => getPastes(k.id).catch(() => { liveCache[k.id] = []; return []; })))
+      .then(() => window.dispatchEvent(new Event(CHANGED)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
+}
+
 export async function getPastes(id = getKutipan().active.id): Promise<Paste[]> {
+  if (!id) return [];
   if (SAMPLE_MODE) return load().pastes[id] ?? [];
   const res = await fetch(`/api/pastes?collection=${encodeURIComponent(id)}`);
   if (!res.ok) throw new Error(apiError("load pastes", res.status));
-  return (await res.json()) as Paste[];
+  const pastes = (await res.json()) as Paste[];
+  liveCache[id] = pastes;
+  return pastes;
 }
 
 export async function savePaste(text: string, rows?: Row[]): Promise<Paste> {
@@ -209,6 +237,7 @@ export async function savePaste(text: string, rows?: Row[]): Promise<Paste> {
   });
   if (!res.ok) throw new Error(apiError("save the paste", res.status));
   paste = (await res.json()) as Paste;
+  liveCache[id] = [...(liveCache[id] ?? []), paste];
   window.dispatchEvent(new Event(CHANGED));
   return paste;
 }
