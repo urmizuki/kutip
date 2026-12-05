@@ -73,8 +73,8 @@ export function createKutipan(input: { title: string; perHead: number; club?: st
   const st = load();
   const k: Kutipan = {
     id: `k-${Date.now()}`,
-    club: input.club?.trim() || st.kutipan[0]?.club || "My club",
-    title: input.title.trim(),
+    club: (input.club?.trim() || st.kutipan[0]?.club || "My club").slice(0, 80),
+    title: input.title.trim().slice(0, 80),
     perHead: input.perHead,
     createdAt: new Date().toISOString(),
   };
@@ -211,8 +211,10 @@ export async function copy(text: string): Promise<boolean> {
   }
 }
 
+/* RM50, RM1,250.50: thousands separated, sen always two digits when there are sen */
 export function formatRM(n: number) {
-  return `RM${n.toLocaleString("en-MY")}`;
+  const whole = Number.isInteger(Math.round(n * 100) / 100);
+  return `RM${n.toLocaleString("en-MY", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatTime(iso: string) {

@@ -100,7 +100,7 @@ function write(b: Book) {
 }
 
 export function addMoneyIn(entry: Omit<MoneyIn, "id">): MoneyIn {
-  const item = { ...entry, id: `in-${Date.now()}` };
+  const item = { ...entry, from: entry.from.slice(0, 100), note: entry.note?.slice(0, 140), id: `in-${Date.now()}` };
   const b = read();
   write({ ...b, income: [...b.income, item] });
   return item;
@@ -152,7 +152,10 @@ export function moneySummary(book: Book, members: number, period: Period): Money
   const other = round(income.reduce((s, i) => s + i.amount, 0));
   const spent = round(spends.reduce((s, x) => s + x.total, 0));
   const totals = new Map<string, number>();
-  for (const s of spends) totals.set(s.category, (totals.get(s.category) ?? 0) + s.total);
+  for (const s of spends) {
+    const id = s.category in CATEGORIES ? s.category : "other"; // unknown categories group under Other
+    totals.set(id, (totals.get(id) ?? 0) + s.total);
+  }
   return {
     members,
     other,
@@ -161,7 +164,7 @@ export function moneySummary(book: Book, members: number, period: Period): Money
     left: round(members + other - spent),
     owedBack: round(book.spends.filter((s) => s.paidBy !== "club" && !s.repaid).reduce((t, s) => t + s.total, 0)),
     byCategory: [...totals]
-      .map(([id, total]) => ({ id, label: CATEGORIES[id] ?? id, total: round(total) }))
+      .map(([id, total]) => ({ id, label: CATEGORIES[id], total: round(total) }))
       .sort((a, b) => b.total - a.total),
   };
 }
@@ -170,8 +173,5 @@ function round(n: number) {
   return Math.round(n * 100) / 100;
 }
 
-/* RM with sen only when there are sen: RM630, RM86.40 */
-export function formatMoney(n: number) {
-  const whole = Number.isInteger(n);
-  return `RM${n.toLocaleString("en-MY", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
-}
+/* one money format for the whole app */
+export { formatRM as formatMoney } from "./data";

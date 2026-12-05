@@ -35,7 +35,7 @@ export default function Activity({ i }: { i: number }) {
     })),
     ...book.spends.map((s): Item => ({
       key: s.id, at: day(s.date).getTime(), icon: "money", tone: "muted",
-      title: s.shop, sub: `${CATEGORIES[s.category] ?? s.category} · ${short(s.date)}${s.paidBy !== "club" ? ` · paid by ${s.paidBy}` : ""}`,
+      title: s.shop, sub: `${CATEGORIES[s.category] ?? CATEGORIES.other} · ${short(s.date)}${s.paidBy !== "club" ? ` · paid by ${s.paidBy}` : ""}`,
       amount: `−${formatMoney(s.total)}`, amountTone: "muted",
     })),
     ...allKutipanPastes().flatMap(({ kutipan, pastes }) =>
@@ -63,6 +63,7 @@ export default function Activity({ i }: { i: number }) {
           </button>
         ) : null}
       </div>
+      {items.length === 0 ? <p className="a-muted mt-2 text-[14px]">Pasted lists, receipts and money in will show here.</p> : null}
       <ul className="k-rows mt-1">
         {shown.map((it) => {
           const body = (

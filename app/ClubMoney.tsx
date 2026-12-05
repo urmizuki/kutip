@@ -20,6 +20,7 @@ export default function ClubMoney({ i }: { i: number }) {
   const maxCat = Math.max(1, ...m.byCategory.map((c) => c.total));
   const spentPct = m.moneyIn ? Math.min(100, (m.spent / m.moneyIn) * 100) : 0;
   const owed = book.spends.filter((s) => s.paidBy !== "club" && !s.repaid);
+  const owedTo = [...new Set(owed.map((s) => s.paidBy))];
 
   return (
     <In i={i} as="section" className="mt-12" aria-labelledby="club-money">
@@ -53,7 +54,7 @@ export default function ClubMoney({ i }: { i: number }) {
         <div className="k-rows">
           <button type="button" className="k-row a-press w-full text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span className="min-w-0 flex-1 text-[15px] font-medium">Where it went</span>
-            <span className="a-muted text-[13.5px]">{m.byCategory.length} categories</span>
+            <span className="a-muted text-[13.5px]">{m.byCategory.length} {m.byCategory.length === 1 ? "category" : "categories"}</span>
             <Icon name="chevron" size={18} className={`a-muted shrink-0 transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
           </button>
           {open ? (
@@ -70,7 +71,10 @@ export default function ClubMoney({ i }: { i: number }) {
           {owed.length ? (
             <div className="k-row">
               <Tile icon="waiting" tone="amber" size="sm" />
-              <p className="min-w-0 flex-1 text-[14px] leading-snug">Owed back to {owed.map((s) => s.paidBy).join(", ")}</p>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-medium">Owed back to {owedTo.length === 1 ? owedTo[0] : `${owedTo.length} people`}</span>
+                {owedTo.length > 1 ? <span className="a-muted block truncate text-[13px]" title={owedTo.join(", ")}>{owedTo.join(", ")}</span> : null}
+              </span>
               <span className="a-num text-[15px]">{formatMoney(m.owedBack)}</span>
             </div>
           ) : null}
@@ -145,13 +149,13 @@ export function AddMoneyIn({ onClose: done }: { onClose: () => void }) {
 
         <label className="mt-4 block">
           <span className="mb-1.5 block text-[14px] font-semibold">From</span>
-          <input ref={first} value={from} onChange={(e) => setFrom(e.target.value)} className="a-input" placeholder={source === "grant" ? "HEP UPM" : "Kedai Runcit Pak Mat"} />
+          <input ref={first} value={from} onChange={(e) => setFrom(e.target.value)} maxLength={100} autoCapitalize="words" className="a-input" placeholder={source === "grant" ? "HEP UPM" : "Kedai Runcit Pak Mat"} />
         </label>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1.5 block text-[14px] font-semibold">Amount (RM)</span>
-            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" className="a-input a-num" placeholder="200" />
+            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" maxLength={10} enterKeyHint="next" className="a-input a-num" placeholder="200" />
           </label>
           <label className="block">
             <span className="mb-1.5 block text-[14px] font-semibold">Date</span>
@@ -161,7 +165,7 @@ export function AddMoneyIn({ onClose: done }: { onClose: () => void }) {
 
         <label className="mt-4 block">
           <span className="mb-1.5 block text-[14px] font-semibold">Note <span className="a-muted font-normal">(optional)</span></span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} className="a-input" placeholder="Drinks for the tournament" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} enterKeyHint="done" className="a-input" placeholder="Drinks for the tournament" />
         </label>
 
         {error ? <p className="a-warn mt-3 text-[14px]" role="alert">{error}</p> : null}

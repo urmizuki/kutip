@@ -12,12 +12,21 @@ export default function HomePage() {
   const [adding, setAdding] = useState(false);
   if (error) return <Notice>{error}</Notice>;
   if (!pastes) return <p className="a-muted py-10">Loading…</p>;
-  if (pastes.length === 0) return <Empty title={active.title} perHead={active.perHead} />;
+  if (pastes.length === 0) {
+    return (
+      <div>
+        <Empty title={active.title} perHead={active.perHead} />
+        <ClubMoney i={3} />
+        <Activity i={4} />
+      </div>
+    );
+  }
 
   const latest = pastes[pastes.length - 1];
   const s = summary(latest.rows);
   const target = s.names * active.perHead;
-  const pct = target ? Math.min(100, Math.round((s.total / target) * 100)) : 0;
+  // the bar shows people, like the words next to it ("287 of 312 paid"), not ringgit
+  const pct = s.names ? Math.round((s.paid / s.names) * 100) : 0;
   const unpaid = unpaidNames(latest.rows);
   const warnings = pastes.length > 1 ? latest.warnings : [];
 
@@ -88,7 +97,7 @@ function Empty({ title, perHead }: { title: string; perHead: number }) {
     <In i={1} className="a-card p-6 text-center md:p-10">
       <EmptyArt className="mx-auto mb-6 w-full max-w-[260px]" />
       <h1 className="a-h1">Paste the list for {title}</h1>
-      <p className="a-muted mx-auto mt-3 max-w-[40ch] text-[15px]">RM{perHead} each. Copy the WhatsApp chain list and paste it here. Kutip reads every name and keeps each paste.</p>
+      <p className="a-muted mx-auto mt-3 max-w-[40ch] text-[15px]">{formatRM(perHead)} each. Copy the WhatsApp chain list and paste it here. Kutip reads every name and keeps each paste.</p>
       <button type="button" className="a-btn a-btn-accent mt-6" onClick={() => navigate("/app/paste")}>Paste your first list</button>
     </In>
     </div>

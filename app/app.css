@@ -288,3 +288,6 @@ html:has(.k-app), html:has(.k-app) body { overscroll-behavior: none; }
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .k-app input, .k-app textarea, .k-app select { font-size: 16px; } /* under 16px, iOS zooms into the field */
+/* icons never squash inside a button; on the narrowest phones the three actions drop them to keep the words */
+.k-app .a-btn > svg { flex-shrink: 0; }
+@media (max-width: 359px) { .k-app .k-actions > .a-btn > svg { display: none; } }

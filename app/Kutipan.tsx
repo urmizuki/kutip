@@ -43,7 +43,7 @@ export function KutipanStrip() {
                 {done ? <span className="k-kdone" aria-label="Everyone paid"><Icon name="check" size={13} /></span> : null}
               </span>
               <span className="a-muted mt-auto block text-[12.5px]">
-                {s ? (done ? `All ${s.names} paid` : `${s.paid}/${s.names} paid`) : "No list yet"} · RM{k.perHead}
+                {s ? (done ? `All ${s.names} paid` : `${s.paid}/${s.names} paid`) : "No list yet"} · {formatRM(k.perHead)}
               </span>
               <span className="k-catbar mt-1.5"><Fill p={(done ? 100 : pct) / 100} /></span>
             </button>
@@ -113,7 +113,7 @@ export function KutipanSwitcher({ className = "" }: { className?: string }) {
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
         className={`a-press -mx-2 flex min-h-11 items-center gap-2 rounded-xl px-2 text-left ${className}`}>
         <span className="min-w-0">
-          <span className="a-muted block text-[12.5px] leading-tight">{active.club} · RM{active.perHead} each</span>
+          <span className="a-muted block text-[12.5px] leading-tight">{active.club} · {formatRM(active.perHead)} each</span>
           <span className="block truncate text-[17px] font-semibold leading-snug">{active.title}</span>
         </span>
         <Icon name="chevron" size={18} className="a-muted shrink-0 rotate-90" />
@@ -170,7 +170,7 @@ export function KutipanSheet({ onClose: done, start = "list" }: { onClose: () =>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold">{k.title}</span>
                   <span className="a-muted block text-[13px]">
-                    RM{k.perHead} each · {s ? (done ? `Everyone paid · ${formatRM(s.total)}` : `${s.paid}/${s.names} paid · ${formatRM(s.total)}`) : "No list pasted yet"}
+                    {formatRM(k.perHead)} each · {s ? (done ? `Everyone paid · ${formatRM(s.total)}` : `${s.paid}/${s.names} paid · ${formatRM(s.total)}`) : "No list pasted yet"}
                   </span>
                   {s && !done ? <span className="k-catbar mt-2"><Fill p={(pct) / 100} /></span> : null}
                 </span>
@@ -212,7 +212,7 @@ function NewKutipan({ onDone, onBack }: { onDone: () => void; onBack: () => void
     <form onSubmit={make}>
       <label className="block">
         <span className="mb-1.5 block text-[14px] font-semibold">Name</span>
-        <input ref={first} value={title} onChange={(e) => setTitle(e.target.value)} className="a-input" placeholder="Jersi pasukan" />
+        <input ref={first} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} className="a-input" placeholder="Jersi pasukan" />
       </label>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {IDEAS.map((t) => <button key={t} type="button" className="k-chip !min-h-9 text-[13px]" onClick={() => setTitle(t)}>{t}</button>)}
@@ -221,11 +221,11 @@ function NewKutipan({ onDone, onBack }: { onDone: () => void; onBack: () => void
       <div className="mt-4 grid grid-cols-2 gap-3">
         <label className="block">
           <span className="mb-1.5 block text-[14px] font-semibold">Each person pays (RM)</span>
-          <input value={perHead} onChange={(e) => setPerHead(e.target.value)} inputMode="decimal" className="a-input a-num" placeholder="35" />
+          <input value={perHead} onChange={(e) => setPerHead(e.target.value)} inputMode="decimal" maxLength={9} enterKeyHint="done" className="a-input a-num" placeholder="35" />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-[14px] font-semibold">Club</span>
-          <input value={club} onChange={(e) => setClub(e.target.value)} className="a-input" />
+          <input value={club} onChange={(e) => setClub(e.target.value)} maxLength={80} className="a-input" />
         </label>
       </div>
 
