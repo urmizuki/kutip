@@ -120,7 +120,66 @@ export function useKutipan() {
 /* Every kutipan with its latest paste, for the switcher and the club money totals. */
 export function allKutipanPastes(): { kutipan: Kutipan; pastes: Paste[] }[] {
   const st = load();
-  return st.kutipan.map((k) => ({ kutipan: k, pastes: st.pastes[k.id] ?? [] }));
+  return st.kutipan.map((k) => ({ kutipan: k, pastes: withKept(st.pastes[k.id] ?? [], k.id) }));
+}
+
+/* ---------------- payments kept when a re-paste loses them ---------------- */
+
+/* A row that wasn't in the new paste as it was: its tick vanished or its line is gone. Kutip keeps the
+   earlier payment, because in a chain list that is almost always someone pasting over another
+   person's line, until the bendahari checks and counts them as belum. */
+export type KeptRow = Row & { kept?: "tick" | "missing" };
+
+const DECISIONS_KEY = "kutip.decisions.v1";
+type Decisions = Record<string, Record<string, "belum">>; // kutipan id -> name -> decision
+
+function readDecisions(): Decisions {
+  try { return JSON.parse(localStorage.getItem(DECISIONS_KEY) ?? "{}") as Decisions; } catch { return {}; }
+}
+
+export function isBelum(kutipanId: string, name: string) {
+  return readDecisions()[kutipanId]?.[name] === "belum";
+}
+
+/* The bendahari checked: this person really hasn't paid (or, undo, they had). */
+export function setBelum(kutipanId: string, name: string, belum: boolean) {
+  const all = readDecisions();
+  const k = { ...(all[kutipanId] ?? {}) };
+  if (belum) k[name] = "belum"; else delete k[name];
+  localStorage.setItem(DECISIONS_KEY, JSON.stringify({ ...all, [kutipanId]: k }));
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+/* The rows that count for a paste, given the rows that counted before it. */
+export function keepEarlier(before: KeptRow[] | null, rows: Row[], kutipanId: string): KeptRow[] {
+  if (!before) return rows;
+  const decided = readDecisions()[kutipanId] ?? {};
+  const earlier = new Map<string, KeptRow>();
+  for (const r of before) if (!earlier.has(r.name) || r.paid) earlier.set(r.name, r);
+  const out: KeptRow[] = rows.map((r) => {
+    const b = earlier.get(r.name);
+    // the tick is gone but they had paid: keep the payment unless the bendahari said belum
+    if (!r.paid && b?.paid && decided[r.name] !== "belum") return { ...r, paid: true, amount: b.amount, kept: "tick" };
+    return r;
+  });
+  const now = new Set(rows.map((r) => r.name));
+  for (const b of earlier.values()) {
+    if (now.has(b.name)) continue;
+    // the whole line is gone: keep the person on the list, as paid if they had paid
+    const paid = b.paid && decided[b.name] !== "belum";
+    out.push({ ...b, paid, amount: paid ? b.amount : null, kept: "missing" });
+  }
+  return out;
+}
+
+/* Every paste of a kutipan with its counting rows; the stored pastes stay exactly as pasted. */
+export function withKept(pastes: Paste[], kutipanId: string): Paste[] {
+  let before: KeptRow[] | null = null;
+  return pastes.map((p) => {
+    const rows = keepEarlier(before, p.rows, kutipanId);
+    before = rows;
+    return { ...p, rows };
+  });
 }
 
 /* ---------------- pastes of the kutipan on screen ---------------- */
@@ -156,6 +215,7 @@ export async function savePaste(text: string, rows?: Row[]): Promise<Paste> {
 
 export function resetSample() {
   localStorage.removeItem(STORE_KEY);
+  localStorage.removeItem(DECISIONS_KEY);
   window.dispatchEvent(new Event(CHANGED));
 }
 
@@ -167,7 +227,7 @@ export function usePastes() {
     let alive = true;
     const refresh = () =>
       getPastes()
-        .then((p) => { if (alive) { setPastes(p); setError(null); } })
+        .then((p) => { if (alive) { setPastes(withKept(p, getKutipan().active.id)); setError(null); } })
         .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : "Could not load the pastes."); });
     refresh();
     window.addEventListener(CHANGED, refresh);

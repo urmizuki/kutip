@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Activity from "../Activity";
-import { formatRM, reminderText, summary, unpaidNames, useKutipan, usePastes } from "../data";
+import { formatRM, reminderText, summary, unpaidNames, useKutipan, usePastes, type KeptRow } from "../data";
 import { KutipanStrip } from "../Kutipan";
 import ClubMoney, { AddMoneyIn } from "../ClubMoney";
 import { Link, navigate } from "../router";
@@ -29,6 +29,7 @@ export default function HomePage() {
   const pct = s.names ? Math.round((s.paid / s.names) * 100) : 0;
   const unpaid = unpaidNames(latest.rows);
   const warnings = pastes.length > 1 ? latest.warnings : [];
+  const keptCount = latest.rows.filter((r: KeptRow) => r.kept && r.paid).length;
 
   return (
     <div>
@@ -41,6 +42,11 @@ export default function HomePage() {
         <p className="a-muted mt-2.5 text-[14px]">
           of {formatRM(target)} · <span className="text-[var(--text)]">{s.paid} of {s.names} paid</span>
         </p>
+        {keptCount ? (
+          <Link to="/app/warnings" className="a-muted mt-1.5 inline-flex min-h-8 items-center gap-1 text-[13px] hover:text-[var(--text)]">
+            Includes {keptCount} kept as paid after a tick or line went missing <Icon name="chevron" size={14} />
+          </Link>
+        ) : null}
         <div className="k-progress mt-3" role="progressbar" aria-valuenow={s.paid} aria-valuemin={0} aria-valuemax={s.names} aria-label="Members paid">
           <Fill p={(pct) / 100} />
         </div>

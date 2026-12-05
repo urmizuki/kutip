@@ -1,5 +1,5 @@
 import type { Warning, WarningType } from "../../logic/types";
-import { formatRM, formatTime, summary, usePastes, warningMessage } from "../data";
+import { formatRM, formatTime, isBelum, setBelum, summary, useKutipan, usePastes, warningMessage, type KeptRow } from "../data";
 import { Link, navigate } from "../router";
 import { CopyButton, EmptyArt, Heading, Icon, In, Notice, Tile } from "../ui";
 
@@ -14,6 +14,7 @@ const GROUPS: { type: WarningType; title: string; why: string; icon: string; ton
 
 export default function WarningsPage() {
   const { pastes, error } = usePastes();
+  const { active } = useKutipan();
   if (error) return <Notice>{error}</Notice>;
   if (!pastes) return <p className="a-muted py-10">Loading…</p>;
 
@@ -65,7 +66,7 @@ export default function WarningsPage() {
                 </div>
               </header>
               <ul className="a-divide border-t a-line">
-                {g.items.map((w, i) => <WarningRow key={i} w={w} />)}
+                {g.items.map((w, i) => <WarningRow key={i} w={w} kutipanId={active.id} row={latest.rows.find((r) => r.name === w.name)} />)}
               </ul>
             </In>
           ))}
@@ -80,8 +81,12 @@ export default function WarningsPage() {
   );
 }
 
-function WarningRow({ w }: { w: Warning }) {
+function WarningRow({ w, kutipanId, row }: { w: Warning; kutipanId: string; row?: KeptRow }) {
   const msg = warningMessage(w);
+  // a payment Kutip kept because the tick or the line vanished: say so, and let the bendahari overrule it
+  const keepable = w.type === "unticked" || w.type === "missing";
+  const belum = keepable && isBelum(kutipanId, w.name);
+  const kept = keepable && !!row?.kept && row.paid;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:px-5">
       <div className="min-w-0 flex-1">
@@ -95,6 +100,21 @@ function WarningRow({ w }: { w: Warning }) {
         ) : null}
       </div>
       {msg ? <CopyButton text={msg} label="Copy message" tone="line" className="!min-h-10 !px-3.5 text-[13.5px]" /> : null}
+      {kept || belum ? (
+        <div className="k-keep basis-full">
+          {belum ? (
+            <>
+              <span className="text-[13.5px]">Counted as <b>belum</b>. The total no longer includes them.</span>
+              <button type="button" onClick={() => setBelum(kutipanId, w.name, false)} className="k-keep-btn">Undo</button>
+            </>
+          ) : (
+            <>
+              <span className="text-[13.5px]"><Icon name="check" size={14} className="mr-1 inline text-[var(--ok)]" />Still counted as paid{row?.amount != null ? ` (${formatRM(row.amount)})` : ""}. Someone may have pasted over their line.</span>
+              <button type="button" onClick={() => setBelum(kutipanId, w.name, true)} className="k-keep-btn">Count as belum</button>
+            </>
+          )}
+        </div>
+      ) : null}
     </li>
   );
 }

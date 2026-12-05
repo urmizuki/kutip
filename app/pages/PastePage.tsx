@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { Row } from "../../logic/types";
-import { formatRM, readListAI, savePaste, summary, useKutipan, type ReadBy } from "../data";
+import { formatRM, keepEarlier, readListAI, savePaste, summary, useKutipan, usePastes, type ReadBy } from "../data";
 import { navigate } from "../router";
 import { SAMPLE_TEXT } from "../sample";
 import { NewKutipanLink } from "../Kutipan";
@@ -15,6 +15,8 @@ export default function PastePage() {
   const [reading, setReading] = useState(false);
   const [by, setBy] = useState<ReadBy>("sample");
   const { active } = useKutipan();
+  const { pastes } = usePastes();
+  const [raw, setRaw] = useState<Row[] | null>(null); // as read, saved as proof; rows below are what counts
   const area = useRef<HTMLTextAreaElement>(null);
 
   // one tap on phones that allow it; otherwise fall back to the box below
@@ -37,7 +39,9 @@ export default function PastePage() {
     const result = await readListAI(text);
     setReading(false);
     setBy(result.by);
-    setRows(result.rows);
+    setRaw(result.rows);
+    // a tick or line missing from this list keeps the earlier payment, same as after saving
+    setRows(keepEarlier(pastes?.length ? pastes[pastes.length - 1].rows : null, result.rows, active.id));
     window.scrollTo(0, 0);
   }
 
@@ -45,7 +49,7 @@ export default function PastePage() {
     setBusy(true);
     setError(null);
     try {
-      await savePaste(text, rows ?? undefined);
+      await savePaste(text, raw ?? undefined);
       navigate("/app/warnings");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
