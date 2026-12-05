@@ -1,0 +1,23 @@
+# Railway deploys this repo as one service: Express serves the built screens and /api.
+# Docs say so in README.md ("Deployed on Railway as one service").
+#
+# Setup on Railway:
+#   1. New project -> Deploy from GitHub repo (urmizuki/kutip), watch the aqeel/server branch or main.
+#   2. Add a PostgreSQL database to the project (Database tab -> New -> Database -> PostgreSQL).
+#      Railway injects DATABASE_URL automatically; the server creates its tables on boot.
+#   3. Add the variable ILMU_API_KEY under Variables (see .env.example).
+#   4. Generate a public domain under Settings -> Networking.
+#
+# Data is in memory for now and resets on each deploy/restart.
+# PostgreSQL (DATABASE_URL) comes next; see store.ts.
+
+[build]
+builder = "NIXPACKS"
+buildCommand = "npm install && npm run build"
+
+[deploy]
+startCommand = "npm run start"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
