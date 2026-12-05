@@ -1,0 +1,172 @@
+import { useEffect, useState } from "react";
+import type { Spend } from "../logic/types";
+
+/* Money in and out of the club, for the overview on Home (and for Awang's Money page to reuse).
+   Spends use the Spend shape from CONTRACT.md. Money that isn't member fees (a sponsor, a
+   donation, a school grant) has no shape in the contract yet, so it lives here as MoneyIn
+   until the team adds it there and Aqeel adds an endpoint for it. Until then both are kept in
+   this browser, seeded with sample data. */
+
+export type MoneySource = "sponsor" | "donation" | "grant" | "other";
+
+export type MoneyIn = {
+  id: string;
+  date: string; // YYYY-MM-DD
+  source: MoneySource;
+  from: string; // who gave it: "Kedai Runcit Pak Mat", "HEP UPM"
+  amount: number;
+  note?: string;
+};
+
+export const SOURCES: { id: MoneySource; label: string }[] = [
+  { id: "sponsor", label: "Sponsor" },
+  { id: "donation", label: "Donation" },
+  { id: "grant", label: "School grant" },
+  { id: "other", label: "Other" },
+];
+
+export const CATEGORIES: Record<string, string> = {
+  food: "Food & drinks",
+  transport: "Transport",
+  equipment: "Equipment",
+  print: "Printing",
+  other: "Other",
+};
+
+const KEY = "kutip.money.v1";
+const CHANGED = "kutip:money";
+
+/* ---------------- sample data, dated around today so "this month" always has some ---------------- */
+
+function iso(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+// a day in this month, never later than today
+function thisMonth(day: number) {
+  const t = new Date();
+  return iso(new Date(t.getFullYear(), t.getMonth(), Math.min(day, t.getDate())));
+}
+function lastMonth(day: number) {
+  const t = new Date();
+  return iso(new Date(t.getFullYear(), t.getMonth() - 1, day));
+}
+
+function sample(): { spends: Spend[]; income: MoneyIn[] } {
+  return {
+    spends: [
+      { id: "s1", date: lastMonth(8), shop: "Bas sewa ke Stadium UPM", total: 150, category: "transport", paidBy: "club", repaid: true },
+      { id: "s2", date: lastMonth(14), shop: "Mydin Seri Kembangan", total: 64.2, category: "food", paidBy: "club", repaid: true },
+      { id: "s3", date: lastMonth(22), shop: "Kedai Cetak Serdang (banner)", total: 45, category: "print", paidBy: "club", repaid: true },
+      { id: "s4", date: thisMonth(1), shop: "Al-Ikhsan (cones and bibs)", total: 120, category: "equipment", paidBy: "club", repaid: true },
+      { id: "s5", date: thisMonth(2), shop: "Kedai Cetak Serdang", total: 12.5, category: "print", paidBy: "Siti Nurhaliza", repaid: true },
+      { id: "s6", date: thisMonth(3), shop: "Grab to the stadium", total: 38, category: "transport", paidBy: "Aiman Sulaiman", repaid: false },
+      { id: "s7", date: thisMonth(4), shop: "Mydin Seri Kembangan", total: 86.4, category: "food", paidBy: "club", repaid: true },
+    ],
+    income: [
+      { id: "i1", date: lastMonth(5), source: "grant", from: "HEP UPM", amount: 300, note: "Club activity grant" },
+      { id: "i2", date: thisMonth(2), source: "sponsor", from: "Kedai Runcit Pak Mat", amount: 200, note: "Drinks for the tournament" },
+      { id: "i3", date: thisMonth(4), source: "donation", from: "Alumni (Encik Hafiz)", amount: 50 },
+    ],
+  };
+}
+
+/* ---------------- store ---------------- */
+
+type Book = { spends: Spend[]; income: MoneyIn[] };
+
+function read(): Book {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const b = JSON.parse(raw) as Book;
+      if (Array.isArray(b.spends) && Array.isArray(b.income)) return b;
+    }
+  } catch {
+    // fall through and reseed
+  }
+  const b = sample();
+  localStorage.setItem(KEY, JSON.stringify(b));
+  return b;
+}
+
+function write(b: Book) {
+  localStorage.setItem(KEY, JSON.stringify(b));
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+export function addMoneyIn(entry: Omit<MoneyIn, "id">): MoneyIn {
+  const item = { ...entry, id: `in-${Date.now()}` };
+  const b = read();
+  write({ ...b, income: [...b.income, item] });
+  return item;
+}
+
+export function resetMoney() {
+  localStorage.removeItem(KEY);
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+export function useMoney(): Book {
+  const [book, setBook] = useState<Book>(read);
+  useEffect(() => {
+    const load = () => setBook(read());
+    window.addEventListener(CHANGED, load);
+    return () => window.removeEventListener(CHANGED, load);
+  }, []);
+  return book;
+}
+
+/* ---------------- numbers ---------------- */
+
+export type Period = "month" | "all";
+
+export function inPeriod(date: string, period: Period) {
+  if (period === "all") return true;
+  const t = new Date();
+  return date.startsWith(`${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`);
+}
+
+export function monthName(offset = 0) {
+  const t = new Date();
+  return new Date(t.getFullYear(), t.getMonth() + offset, 1).toLocaleDateString("en-MY", { month: "long" });
+}
+
+export type MoneySummary = {
+  members: number; // fees from the current collection
+  other: number; // sponsors, donations, grants
+  moneyIn: number;
+  spent: number;
+  left: number;
+  owedBack: number; // spends a member paid for and hasn't been paid back
+  byCategory: { id: string; label: string; total: number }[];
+};
+
+export function moneySummary(book: Book, members: number, period: Period): MoneySummary {
+  const spends = book.spends.filter((s) => inPeriod(s.date, period));
+  const income = book.income.filter((i) => inPeriod(i.date, period));
+  const other = round(income.reduce((s, i) => s + i.amount, 0));
+  const spent = round(spends.reduce((s, x) => s + x.total, 0));
+  const totals = new Map<string, number>();
+  for (const s of spends) totals.set(s.category, (totals.get(s.category) ?? 0) + s.total);
+  return {
+    members,
+    other,
+    moneyIn: round(members + other),
+    spent,
+    left: round(members + other - spent),
+    owedBack: round(book.spends.filter((s) => s.paidBy !== "club" && !s.repaid).reduce((t, s) => t + s.total, 0)),
+    byCategory: [...totals]
+      .map(([id, total]) => ({ id, label: CATEGORIES[id] ?? id, total: round(total) }))
+      .sort((a, b) => b.total - a.total),
+  };
+}
+
+function round(n: number) {
+  return Math.round(n * 100) / 100;
+}
+
+/* RM with sen only when there are sen: RM630, RM86.40 */
+export function formatMoney(n: number) {
+  const whole = Number.isInteger(n);
+  return `RM${n.toLocaleString("en-MY", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+}

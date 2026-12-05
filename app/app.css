@@ -179,3 +179,27 @@
   .k-splash-word, .k-splash-back { animation: none; opacity: 1; }
   .k-splash { animation: k-sp-out 200ms ease-in 300ms both; }
 }
+
+/* ---------------- club money (app/ClubMoney.tsx) ---------------- */
+.k-app .k-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--surface-2); }
+.k-app .k-seg button { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); transition: background-color .2s, color .2s; }
+.k-app .k-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 0 rgb(255 255 255 / .05), 0 4px 10px -6px rgb(0 0 0 / .6); }
+/* money in as the full bar, what's spent filled in kunyit */
+.k-app .k-split { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 28%, transparent); overflow: hidden; }
+.k-app .k-split > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 900ms var(--ease); }
+.k-app .k-catbar { display: block; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.k-app .k-catbar > span { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--accent) 75%, var(--surface)); transition: width 900ms var(--ease); }
+.k-app .k-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--muted); }
+.k-app .k-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.k-app .k-sheet-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .55); animation: k-sp-fade 200ms ease-out both; }
+.k-app .k-sheet {
+  width: 100%; max-width: 520px; max-height: 92svh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 22px 22px 0 0; padding: 20px 18px calc(env(safe-area-inset-bottom) + 20px);
+  animation: k-sheet-up 380ms var(--ease) both;
+}
+@media (min-width: 768px) {
+  .k-app .k-sheet-back { align-items: center; }
+  .k-app .k-sheet { border-radius: 22px; padding: 24px; }
+}
+@keyframes k-sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .k-app .k-sheet, .k-app .k-sheet-back { animation: none; } }

@@ -1,5 +1,6 @@
 import type { Paste } from "../../logic/types";
 import { COLLECTION, formatRM, formatTime, reminderText, summary, unpaidNames, usePastes } from "../data";
+import ClubMoney from "../ClubMoney";
 import { Link, navigate } from "../router";
 import { CopyButton, EmptyArt, Icon, In, Notice, Tile } from "../ui";
 
@@ -49,6 +50,8 @@ export default function HomePage() {
         <StatusRow to="/app/history" icon="waiting" tone="muted" title="Belum bayar" count={unpaid.length}
           detail={unpaid.length ? unpaid.slice(0, 3).join(", ") + (unpaid.length > 3 ? ` +${unpaid.length - 3}` : "") : "Everyone has paid"} />
       </In>
+
+      <ClubMoney members={s.total} i={3} />
 
       <In i={4} as="section" className="mt-10">
         <div className="mb-1 flex items-center justify-between">
