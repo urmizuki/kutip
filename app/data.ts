@@ -1,58 +1,155 @@
 import { useEffect, useState } from "react";
 import { parseList } from "../logic/parseList";
 import type { Paste, Row, Warning } from "../logic/types";
-import { SAMPLE_PASTES, SAMPLE_TEXT } from "./sample";
+import { datasetFromUrl, kutipanFixture } from "./dev/worstcase";
+import { SAMPLE_KUTIPAN, SAMPLE_PASTES, SAMPLE_TEXT } from "./sample";
 
 // The list reader (parseList) is still a stub, so the app runs on local sample
-// data. When the real reader merges, this flips to false by itself and every
-// screen starts using the API.
+// data. When the real reader merges, this flips to false by itself and the pastes
+// come from the API.
 export const SAMPLE_MODE = parseList(SAMPLE_TEXT).length === 0;
 
-// What the collection is called on screen. Sample until the bendahari sets their own.
-export const COLLECTION = { club: "Koko club", title: "Kutipan Dis", perHead: 50 };
+/* A kutipan is one collection: "Kutipan Dis RM50", "Jersi pasukan RM35". The bendahari can run
+   many; each keeps its own pastes. The contract has no shape for this yet, so the list of
+   kutipan is kept in this browser; in API mode the pastes are asked for per kutipan
+   (GET /api/pastes?collection=<id>, POST with { text, collectionId }) once the server supports it. */
+export type Kutipan = { id: string; club: string; title: string; perHead: number; createdAt: string };
 
-const STORE_KEY = "kutip.samplePastes.v2";
+type Store = { kutipan: Kutipan[]; pastes: Record<string, Paste[]>; active: string };
+
+// dev only: ?data=worst|empty|one swaps in a stress-test dataset under its own key
+const DATASET = datasetFromUrl();
+const STORE_KEY = DATASET ? `kutip.kutipan.v1.${DATASET}` : "kutip.kutipan.v1";
 const CHANGED = "kutip:pastes";
+
+function seed(): Store {
+  if (DATASET) return kutipanFixture(DATASET);
+  return {
+    kutipan: SAMPLE_KUTIPAN.map(({ pastes: _p, ...k }) => k),
+    pastes: Object.fromEntries(SAMPLE_KUTIPAN.map((k) => [k.id, SAMPLE_MODE ? k.pastes : []])),
+    active: SAMPLE_KUTIPAN[0].id,
+  };
+}
+
+function load(): Store {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const st = JSON.parse(raw) as Store;
+      if (Array.isArray(st.kutipan) && st.kutipan.length && st.pastes && st.active) return st;
+    }
+  } catch {
+    // fall through and reseed
+  }
+  const st = seed();
+  localStorage.setItem(STORE_KEY, JSON.stringify(st));
+  return st;
+}
+
+function save(st: Store) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(st));
+  window.dispatchEvent(new Event(CHANGED));
+}
 
 export function readList(text: string): Row[] {
   if (SAMPLE_MODE) return SAMPLE_PASTES[SAMPLE_PASTES.length - 1].rows;
   return parseList(text);
 }
 
-export async function getPastes(): Promise<Paste[]> {
-  if (SAMPLE_MODE) {
-    const stored = localStorage.getItem(STORE_KEY);
-    if (stored) {
-      try {
-        const pastes = JSON.parse(stored) as Paste[];
-        if (Array.isArray(pastes) && pastes.length > 0) return pastes;
-      } catch {
-        // fall through and reseed
-      }
+/* Who read the list, so the screen can say so honestly. */
+export type ReadBy = "ilmu" | "rules" | "sample";
+
+/* The ILMU model reads the whole pasted list on the server (POST /api/read -> Row[]); the key never
+   reaches the browser. If the server or ILMU can't answer, Kutip's own reader is the backup. */
+export async function readListAI(text: string): Promise<{ rows: Row[]; by: ReadBy }> {
+  if (SAMPLE_MODE) return { rows: SAMPLE_PASTES[SAMPLE_PASTES.length - 1].rows, by: "sample" };
+  try {
+    const res = await fetch("/api/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (res.ok) {
+      const rows = (await res.json()) as Row[];
+      if (Array.isArray(rows)) return { rows, by: "ilmu" };
     }
-    const seed = SAMPLE_PASTES.slice(0, 2);
-    localStorage.setItem(STORE_KEY, JSON.stringify(seed));
-    return seed;
+  } catch {
+    // fall through to the backup reader
   }
-  const res = await fetch("/api/pastes");
+  return { rows: parseList(text), by: "rules" };
+}
+
+/* ---------------- kutipan ---------------- */
+
+export function getKutipan() {
+  const st = load();
+  const active = st.kutipan.find((k) => k.id === st.active) ?? st.kutipan[0];
+  return { list: st.kutipan, active };
+}
+
+export function setActiveKutipan(id: string) {
+  const st = load();
+  if (st.kutipan.some((k) => k.id === id)) save({ ...st, active: id });
+}
+
+export function createKutipan(input: { title: string; perHead: number; club?: string }): Kutipan {
+  const st = load();
+  const k: Kutipan = {
+    id: `k-${Date.now()}`,
+    club: (input.club?.trim() || st.kutipan[0]?.club || "My club").slice(0, 80),
+    title: input.title.trim().slice(0, 80),
+    perHead: input.perHead,
+    createdAt: new Date().toISOString(),
+  };
+  save({ kutipan: [k, ...st.kutipan], pastes: { ...st.pastes, [k.id]: [] }, active: k.id });
+  return k;
+}
+
+/* The kutipan list and the one on screen; updates after a switch, a new kutipan or a save. */
+export function useKutipan() {
+  const [state, setState] = useState(getKutipan);
+  useEffect(() => {
+    const on = () => setState(getKutipan());
+    window.addEventListener(CHANGED, on);
+    return () => window.removeEventListener(CHANGED, on);
+  }, []);
+  return state;
+}
+
+/* Every kutipan with its latest paste, for the switcher and the club money totals. */
+export function allKutipanPastes(): { kutipan: Kutipan; pastes: Paste[] }[] {
+  const st = load();
+  return st.kutipan.map((k) => ({ kutipan: k, pastes: st.pastes[k.id] ?? [] }));
+}
+
+/* ---------------- pastes of the kutipan on screen ---------------- */
+
+export async function getPastes(id = getKutipan().active.id): Promise<Paste[]> {
+  if (SAMPLE_MODE) return load().pastes[id] ?? [];
+  const res = await fetch(`/api/pastes?collection=${encodeURIComponent(id)}`);
   if (!res.ok) throw new Error(apiError("load pastes", res.status));
   return (await res.json()) as Paste[];
 }
 
-export async function savePaste(text: string): Promise<Paste> {
+export async function savePaste(text: string, rows?: Row[]): Promise<Paste> {
+  const id = getKutipan().active.id;
   let paste: Paste;
   if (SAMPLE_MODE) {
-    paste = { ...SAMPLE_PASTES[2], id: `sample-${Date.now()}`, pastedAt: new Date().toISOString() };
-    localStorage.setItem(STORE_KEY, JSON.stringify([...(await getPastes()), paste]));
-  } else {
-    const res = await fetch("/api/pastes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    if (!res.ok) throw new Error(apiError("save the paste", res.status));
-    paste = (await res.json()) as Paste;
+    const st = load();
+    const before = st.pastes[id] ?? [];
+    // sample mode reads every list as paste 3; its warnings only make sense after an earlier paste
+    paste = { ...SAMPLE_PASTES[2], id: `sample-${Date.now()}`, pastedAt: new Date().toISOString(), warnings: before.length ? SAMPLE_PASTES[2].warnings : [] };
+    save({ ...st, pastes: { ...st.pastes, [id]: [...before, paste] } });
+    return paste;
   }
+  const res = await fetch("/api/pastes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, collectionId: id }),
+  });
+  if (!res.ok) throw new Error(apiError("save the paste", res.status));
+  paste = (await res.json()) as Paste;
   window.dispatchEvent(new Event(CHANGED));
   return paste;
 }
@@ -62,19 +159,19 @@ export function resetSample() {
   window.dispatchEvent(new Event(CHANGED));
 }
 
-/* Screens share one list of pastes; it reloads after a save or a sample reset. */
+/* Screens share the pastes of the kutipan on screen; they reload after a save, a switch or a reset. */
 export function usePastes() {
   const [pastes, setPastes] = useState<Paste[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    const load = () =>
+    const refresh = () =>
       getPastes()
         .then((p) => { if (alive) { setPastes(p); setError(null); } })
         .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : "Could not load the pastes."); });
-    load();
-    window.addEventListener(CHANGED, load);
-    return () => { alive = false; window.removeEventListener(CHANGED, load); };
+    refresh();
+    window.addEventListener(CHANGED, refresh);
+    return () => { alive = false; window.removeEventListener(CHANGED, refresh); };
   }, []);
   return { pastes, error };
 }
@@ -106,12 +203,12 @@ export function unpaidNames(rows: Row[]): string[] {
 }
 
 /* One WhatsApp message naming only the members who haven't paid yet. */
-export function reminderText(rows: Row[]): string {
+export function reminderText(rows: Row[], title = getKutipan().active.title): string {
   const unpaid = unpaidNames(rows);
   const s = summary(rows);
-  if (unpaid.length === 0) return `Semua dah bayar untuk ${COLLECTION.title}. Terima kasih semua!`;
+  if (unpaid.length === 0) return `Semua dah bayar untuk ${title}. Terima kasih semua!`;
   return [
-    `${COLLECTION.title}: ${s.paid} daripada ${s.names} dah bayar. Terima kasih!`,
+    `${title}: ${s.paid} daripada ${s.names} dah bayar. Terima kasih!`,
     "",
     "Yang belum, boleh bayar bila senang ya:",
     ...unpaid.map((n, i) => `${i + 1}. ${n}`),
@@ -138,8 +235,10 @@ export async function copy(text: string): Promise<boolean> {
   }
 }
 
+/* RM50, RM1,250.50: thousands separated, sen always two digits when there are sen */
 export function formatRM(n: number) {
-  return `RM${n.toLocaleString("en-MY")}`;
+  const whole = Number.isInteger(Math.round(n * 100) / 100);
+  return `RM${n.toLocaleString("en-MY", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatTime(iso: string) {

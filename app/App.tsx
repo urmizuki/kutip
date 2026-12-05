@@ -3,6 +3,7 @@ import MoneyPage from "../money/MoneyPage";
 import "./app.css";
 import { SAMPLE_MODE, usePastes } from "./data";
 import Splash from "./Splash";
+import { KutipanSidebar } from "./Kutipan";
 import HistoryPage from "./pages/HistoryPage";
 import HomePage from "./pages/HomePage";
 import PastePage from "./pages/PastePage";
@@ -12,6 +13,7 @@ import { Icon, Logo } from "./ui";
 
 // dev only: `vite build` drops this import entirely
 const TweakPanel = import.meta.env.DEV ? lazy(() => import("./TweakPanel")) : null;
+const DataToggle = import.meta.env.DEV ? lazy(() => import("./dev/DataToggle")) : null;
 
 const TABS: { to: Route; label: string; short: string; icon: string }[] = [
   { to: "/app", label: "Home", short: "Home", icon: "home" },
@@ -47,6 +49,7 @@ export default function App() {
       <TabBar route={route} warnings={warnings} />
       <Splash />
       {TweakPanel ? <Suspense fallback={null}><TweakPanel /></Suspense> : null}
+      {DataToggle ? <Suspense fallback={null}><DataToggle /></Suspense> : null}
     </div>
   );
 }
@@ -78,6 +81,7 @@ function Sidebar({ route, warnings }: { route: Route; warnings: number }) {
           </Link>
         ))}
       </nav>
+      <KutipanSidebar />
       <div className="mt-auto px-3.5">
         <SampleChip />
         <p className="a-muted mt-3 text-[13px] leading-snug">Only the bendahari uses Kutip. Members keep the WhatsApp list.</p>
@@ -89,7 +93,7 @@ function Sidebar({ route, warnings }: { route: Route; warnings: number }) {
 /* phones: logo on top, tabs at the bottom */
 function TopBar() {
   return (
-    <header className="flex items-center gap-3 px-4 pt-4 md:hidden">
+    <header className="flex items-center gap-3 px-4 pt-4 md:hidden" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 16px)" }}>
       <Link to="/" aria-label="Kutip home page"><Logo className="h-7 w-auto" /></Link>
       <div className="ml-auto"><SampleChip /></div>
     </header>
