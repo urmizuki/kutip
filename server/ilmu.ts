@@ -17,7 +17,7 @@ export function ilmuConfigFromEnv(): IlmuConfig | null {
     apiKey,
     model: process.env.ILMU_MODEL ?? "ilmu-mini-v3.3",
     temperature: 0,
-    timeoutMs: 15_000,
+    timeoutMs: 30_000, // a 40-name list takes ILMU several seconds to write back
   };
 }
 

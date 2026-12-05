@@ -124,7 +124,7 @@ export type ReadBy = "ilmu" | "rules" | "sample";
 export async function readListAI(text: string): Promise<{ rows: Row[]; by: ReadBy }> {
   if (SAMPLE_MODE) return { rows: SAMPLE_PASTES[SAMPLE_PASTES.length - 1].rows, by: "sample" };
   try {
-    const res = await api("/api/read", { method: "POST", body: JSON.stringify({ text }), signal: AbortSignal.timeout(20000) });
+    const res = await api("/api/read", { method: "POST", body: JSON.stringify({ text }), signal: AbortSignal.timeout(40000) });
     if (res.ok) {
       const rows = (await res.json()) as Row[];
       // the server says whether ILMU read it or its own backup reader did
