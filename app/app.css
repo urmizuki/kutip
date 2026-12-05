@@ -296,3 +296,8 @@ html:has(.k-app), html:has(.k-app) body { overscroll-behavior: none; }
 @keyframes k-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .k-app .k-spin { animation-duration: 1.6s; } }
 .k-app textarea:disabled { opacity: .6; }
+/* a kept payment under a warning: what Kutip did, and the one tap to overrule it */
+.k-app .k-keep { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.k-app .k-keep-btn { min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--line); transition: transform 160ms var(--ease-out); position: relative; }
+.k-app .k-keep-btn::after { content: ""; position: absolute; inset: -4px; }
+.k-app .k-keep-btn:active { transform: scale(0.97); }

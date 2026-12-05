@@ -130,14 +130,18 @@ export function StatusPill({ paid }: { paid: boolean }) {
 }
 
 /* One member line, as read from the chain list. */
-export function RowLine({ n, row }: { n: number; row: Row }) {
-  const odd = row.paid && row.amount === null;
+export function RowLine({ n, row }: { n: number; row: Row & { kept?: "tick" | "missing" } }) {
+  const odd = row.paid && row.amount === null && !row.kept;
   return (
     <li className={`flex items-center gap-3 px-4 py-3 ${odd ? "a-soft" : ""}`}>
       <span className="a-muted w-6 shrink-0 text-right text-[13px] tabular-nums">{n}</span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium leading-snug">{row.name}</p>
-        <p className="a-muted mt-0.5 truncate text-[12.5px] leading-snug">{row.raw}</p>
+        <p className="a-muted mt-0.5 truncate text-[12.5px] leading-snug">
+          {row.kept === "tick" ? <span className="text-[var(--amber)]">Tick gone · kept as {row.paid ? "paid" : "belum"} · </span> : null}
+          {row.kept === "missing" ? <span className="text-[var(--amber)]">Line gone · kept as {row.paid ? "paid" : "belum"} · </span> : null}
+          {row.raw}
+        </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span className={`a-num text-[15px] ${odd ? "a-warn" : row.paid ? "" : "a-muted"}`}>
