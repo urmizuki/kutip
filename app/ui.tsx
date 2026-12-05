@@ -67,6 +67,12 @@ const ICONS: Record<string, Glyph> = {
     f: <rect x="3.5" y="3.5" width="11" height="11" rx="2.5" />,
     l: <><rect x="3.5" y="3.5" width="11" height="11" rx="2.5" /><rect x="9.5" y="9.5" width="11" height="11" rx="2.5" /></>,
   },
+  eye: { l: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></> },
+  "eye-off": { l: <><path d="M3 3l18 18" /><path d="M10.6 5.6A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.8M6.6 6.7C4 8.4 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9 9 0 0 0 4.4-1.1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></> },
+  /* the account: a person, the admin's shield, leaving */
+  user: { f: <circle cx="12" cy="8.5" r="3.6" />, l: <><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20a7 7 0 0 1 14 0" /></> },
+  shield: { f: <path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z" />, l: <><path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z" /><path d="M9 12l2 2 4-4.2" /></> },
+  logout: { l: <><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14" /><path d="M10 16l-4-4 4-4" /><path d="M6 12h9.5" /></> },
   /* how Kutip reads a list */
   rows: {
     f: <rect x="3.5" y="4" width="17" height="16" rx="3" />,
@@ -95,8 +101,11 @@ export function Tile({ icon, tone = "muted", size = "md" }: { icon: string; tone
 }
 
 /* Rises in with the screen; i staggers it. */
-export function In({ i = 0, className = "", children, as: Tag = "div" }: { i?: number; className?: string; children: ReactNode; as?: "div" | "section" | "li" }) {
-  return <Tag className={`a-in ${className}`} style={{ "--i": i } as CSSProperties}>{children}</Tag>;
+export function In({ i = 0, className = "", children, as: Tag = "div", ...aria }: {
+  i?: number; className?: string; children: ReactNode; as?: "div" | "section" | "li";
+  "aria-label"?: string; "aria-labelledby"?: string;
+}) {
+  return <Tag className={`a-in ${className}`} style={{ "--i": i } as CSSProperties} {...aria}>{children}</Tag>;
 }
 
 export function Heading({ children, sub }: { children: ReactNode; sub?: ReactNode }) {

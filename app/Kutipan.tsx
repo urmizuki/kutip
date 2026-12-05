@@ -199,14 +199,21 @@ function NewKutipan({ onDone, onBack }: { onDone: () => void; onBack?: () => voi
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => { first.current?.focus(); }, []);
 
-  function make(e: FormEvent) {
+  const [busy, setBusy] = useState(false);
+  async function make(e: FormEvent) {
     e.preventDefault();
     const rm = Number(perHead.replace(/[^\d.]/g, ""));
     if (!title.trim()) return setError("Give the kutipan a name, like “Jersi pasukan”.");
     if (!Number.isFinite(rm) || rm <= 0) return setError("Write how much each person pays.");
-    createKutipan({ title, perHead: Math.round(rm * 100) / 100, club });
-    onDone();
-    navigate("/app/paste");
+    setBusy(true);
+    try {
+      await createKutipan({ title, perHead: Math.round(rm * 100) / 100, club });
+      onDone();
+      navigate("/app/paste");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create the kutipan.");
+      setBusy(false);
+    }
   }
 
   return (
@@ -235,7 +242,7 @@ function NewKutipan({ onDone, onBack }: { onDone: () => void; onBack?: () => voi
 
       <div className="mt-5 flex gap-2">
         {onBack ? <button type="button" className="a-btn a-btn-soft" onClick={onBack}>Back</button> : null}
-        <button type="submit" className="a-btn a-btn-accent flex-1">Create and paste list</button>
+        <button type="submit" disabled={busy} className="a-btn a-btn-accent flex-1">{busy ? "Creating…" : "Create and paste list"}</button>
       </div>
     </form>
   );

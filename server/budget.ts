@@ -1,39 +1,30 @@
-import type { Budget, Spend } from "../logic/types";
-import { getBudgetSettings, getPastes, getSpends } from "./store";
+import type { Budget } from "../logic/types";
+import { getMoneyIn, getPastes, getSpends, listKutipan } from "./store";
 
-// Budget per CONTRACT.md: collected = members (summed from paid rows in the
-// latest paste of the collection) + sponsors; spent = shop receipts;
-// owedBack = member-paid receipts not yet repaid; balance = collected - spent.
-export async function budget(collection = "default"): Promise<Budget> {
-  const [settings, pastes, spends] = await Promise.all([
-    getBudgetSettings(),
-    getPastes(collection),
-    getSpends(),
-  ]);
+// Budget per CONTRACT.md, for one account (ownerId) or, for the admin, everyone (null):
+// fromMembers = paid rows of each kutipan's latest paste (a name counts once);
+// fromSponsors = sponsors, donations and grants; spent = shop receipts;
+// owedBack = member-paid receipts not repaid yet; balance = collected - spent;
+// target = every listed person paying their kutipan's amount.
+export async function budget(ownerId: string | null): Promise<Budget> {
+  const [kutipan, spends, moneyIn] = await Promise.all([listKutipan(ownerId), getSpends(ownerId), getMoneyIn(ownerId)]);
 
-  const latest = pastes.at(-1);
-  const seen = new Set<string>();
   let fromMembers = 0;
-  for (const row of latest?.rows ?? []) {
-    if (!row.paid || seen.has(row.name)) continue;
-    seen.add(row.name);
-    fromMembers += row.amount ?? 0;
+  let target = 0;
+  for (const k of kutipan) {
+    const latest = (await getPastes(k.id)).at(-1);
+    const seen = new Set<string>();
+    for (const row of latest?.rows ?? []) {
+      if (seen.has(row.name)) continue;
+      seen.add(row.name);
+      target += k.perHead;
+      if (row.paid) fromMembers += row.amount ?? 0;
+    }
   }
 
+  const fromSponsors = moneyIn.reduce((sum, m) => sum + m.amount, 0);
   const spent = spends.reduce((sum, s) => sum + s.total, 0);
-  const owedBack = spends
-    .filter((s) => s.paidBy !== "club" && !s.repaid)
-    .reduce((sum, s) => sum + s.total, 0);
+  const owedBack = spends.filter((s) => s.paidBy !== "club" && !s.repaid).reduce((sum, s) => sum + s.total, 0);
 
-  const collected = fromMembers + settings.fromSponsors;
-  return {
-    target: settings.target,
-    fromMembers,
-    fromSponsors: settings.fromSponsors,
-    spent,
-    owedBack,
-    balance: collected - spent,
-  };
+  return { target, fromMembers, fromSponsors, spent, owedBack, balance: fromMembers + fromSponsors - spent };
 }
-
-export type { Spend };

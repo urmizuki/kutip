@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Spend } from "../logic/types";
-import { SAMPLE_MODE } from "./data";
+import { api, SAMPLE_MODE } from "./data";
 import { datasetFromUrl, moneyFixture } from "./dev/worstcase";
 
 /* Money in and out of the club, for the overview on Home (and for Awang's Money page to reuse).
@@ -101,7 +101,32 @@ function write(b: Book) {
   window.dispatchEvent(new Event(CHANGED));
 }
 
-export function addMoneyIn(entry: Omit<MoneyIn, "id">): MoneyIn {
+/* Live mode: this account's spends and money in, from the server. */
+let liveBook: Book | null = null;
+const isLive = () => !SAMPLE_MODE && !DATASET;
+
+export async function refreshMoney() {
+  if (!isLive()) return;
+  const [s, i] = await Promise.all([api("/api/spends"), api("/api/money-in")]);
+  if (!s.ok || !i.ok) return;
+  liveBook = { spends: (await s.json()) as Spend[], income: (await i.json()) as MoneyIn[] };
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+export function forgetMoney() {
+  liveBook = null;
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+export async function addMoneyIn(entry: Omit<MoneyIn, "id">): Promise<MoneyIn> {
+  if (isLive()) {
+    const res = await api("/api/money-in", { method: "POST", body: JSON.stringify(entry) });
+    if (!res.ok) throw new Error("Could not save it. Check your connection and try again.");
+    const item = (await res.json()) as MoneyIn;
+    liveBook = { spends: liveBook?.spends ?? [], income: [...(liveBook?.income ?? []), item] };
+    window.dispatchEvent(new Event(CHANGED));
+    return item;
+  }
   const item = { ...entry, from: entry.from.slice(0, 100), note: entry.note?.slice(0, 140), id: `in-${Date.now()}` };
   const b = read();
   write({ ...b, income: [...b.income, item] });
@@ -113,10 +138,14 @@ export function resetMoney() {
   window.dispatchEvent(new Event(CHANGED));
 }
 
+const EMPTY: Book = { spends: [], income: [] };
+const current = (): Book => (isLive() ? liveBook ?? EMPTY : read());
+
 export function useMoney(): Book {
-  const [book, setBook] = useState<Book>(read);
+  const [book, setBook] = useState<Book>(current);
   useEffect(() => {
-    const load = () => setBook(read());
+    if (isLive() && !liveBook) void refreshMoney();
+    const load = () => setBook(current());
     window.addEventListener(CHANGED, load);
     return () => window.removeEventListener(CHANGED, load);
   }, []);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
-const ROUTES = ["/app", "/app/paste", "/app/warnings", "/app/history", "/app/money"] as const;
+const ROUTES = ["/app", "/app/paste", "/app/warnings", "/app/history", "/app/money", "/app/admin"] as const;
 export type Route = (typeof ROUTES)[number];
 
 // Any /app/* address works after a refresh; anything unexpected falls back to home.

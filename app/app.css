@@ -301,3 +301,22 @@ html:has(.k-app), html:has(.k-app) body { overscroll-behavior: none; }
 .k-app .k-keep-btn { min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--line); transition: transform 160ms var(--ease-out); position: relative; }
 .k-app .k-keep-btn::after { content: ""; position: absolute; inset: -4px; }
 .k-app .k-keep-btn:active { transform: scale(0.97); }
+
+/* ---------------- log in (app/Login.tsx) ---------------- */
+.k-app .k-login { min-height: 100dvh; display: grid; grid-template-columns: 1fr; }
+.k-app .k-login-art { display: none; }
+.k-app .k-login-form { display: flex; flex-direction: column; align-items: flex-start; padding: calc(env(safe-area-inset-top, 0px) + 20px) 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+.k-app .k-login-form form { margin-inline: 0; }
+@media (min-width: 900px) {
+  .k-app .k-login { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .k-app .k-login-art { display: block; position: relative; overflow: hidden; margin: 16px; border-radius: 28px; }
+  .k-app .k-login-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+  .k-app .k-login-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgb(16 13 9 / .85)); }
+  .k-app .k-login-art-copy { position: absolute; left: 40px; right: 40px; bottom: 40px; z-index: 1; color: var(--text); }
+  .k-app .k-login-form { justify-content: center; align-items: center; padding: 40px; }
+  .k-app .k-login-form > a { position: absolute; top: 32px; right: 40px; }
+}
+.k-app .k-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 700; letter-spacing: .02em; position: relative; }
+.k-app button.k-avatar::after { content: ""; position: absolute; inset: -4px; }
+.k-app .k-avatar-lg { width: 48px; height: 48px; font-size: 16px; }
+@media (min-width: 900px) { .k-app .k-login-form { position: relative; } }
