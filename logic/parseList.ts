@@ -1,13 +1,12 @@
 import type { Row } from "./types";
 
-// TODO (Amsyar): turn a pasted WhatsApp list into rows.
-// Example line: "3. Ali ✅ 50"  ->  { name: "Ali", paid: true, amount: 50, raw: "3. Ali ✅ 50" }
-// Handle emoji, "dah bayar", typos, missing amounts and blank lines. Test with real lists.
+// Turn a pasted WhatsApp list into rows (CONTRACT.md Row shape).
+// Deterministic rules first; parseListAI handles the messy lines via ILMU AI.
 
 // Markers that mean paid / unpaid. WhatsApp copy-paste arrives with lots of noise.
 const PAID_MARKERS = [
   "✅", "☑", "✔", "✓", "[x]", "(x)", "dah bayar", "dahbayar", "dh bayar",
-  "dah byr", "da bayar", "dahbayar", "sudah bayar", "dah paid", "paid", "lunas",
+  "dah byr", "da bayar", "sudah bayar", "dah paid", "paid", "lunas",
   "dah settlee", "dah settle", "settled", "done", "dah", "ok bayar", "dahx bayar",
 ];
 const UNPAID_MARKERS = [
@@ -15,7 +14,7 @@ const UNPAID_MARKERS = [
   "belum", "blm", "x bayar", "tak bayar", "not paid", "unpaid", "pending",
 ];
 
-// "Paid" wins if both appear (e.g. "dah bayar tapi x bagi duit" is rare; ✅ is the signal).
+// "Unpaid" wins if both appear (e.g. "dah bayar tapi x bagi duit" is rare; ❌ is the signal).
 function detectPaid(line: string): boolean {
   const lower = line.toLowerCase();
   for (const m of UNPAID_MARKERS) {
@@ -27,7 +26,7 @@ function detectPaid(line: string): boolean {
   return false;
 }
 
-// Strip the list index ("1.", "2)", "3 -", "•", "-", "*") and any WhatsApp
+// Strip the list index ("1.", "2)", "3 -", "•", "-", "*", "[x]") and any WhatsApp
 // forward header lines so they don't end up in the name.
 function stripIndex(line: string): string {
   return line
@@ -173,58 +172,78 @@ export function parseList(text: string): Row[] {
 }
 
 // ---------------------------------------------------------------------------
-// AI fallback (text only, opt-in). Used by the server for lines the rules
-// above can't read. The key comes from the environment, never from code.
+// AI fallback (text only). One call for the whole list, asking for a JSON
+// array of rows. The key comes from the environment, never from code.
 // ---------------------------------------------------------------------------
 
-type AiClient = (prompt: string) => Promise<string>;
+export type AiClient = (prompt: string) => Promise<string>;
 
-const PROMPT_TEMPLATE = `You are parsing a WhatsApp payment-collection list line. Return ONLY valid JSON:
-{"name": string, "paid": boolean, "amount": number | null}
-Line: {{LINE}}`;
+export function buildParsePrompt(text: string): string {
+  return `You are parsing a WhatsApp payment-collection list pasted by a club treasurer.
+Return ONLY a valid JSON array, no explanations, no markdown fences. Each element:
+{"name": string, "paid": boolean, "amount": number | null, "raw": string}
+where "raw" is the exact original line.
 
-export function needsAiFallback(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && parseList(l).length === 0);
+Rules:
+- Ignore headers and instruction lines (e.g. "Bayar ke akaun bendahari...", deadlines, greetings). Extract only member rows.
+- Treat ✅, ✔, "dah bayar", "dh", "settle", or "transfer" as paid: true. ❌, "belum", "blm" mean paid: false.
+- Extract "amount" from the number after a tick or "RM" (e.g. "✅ 35", "RM 35.50"). Use null if no amount is present.
+- Keep original name formatting including "a/l", "bin", "binti" (e.g. "Rajesh a/l Kumar"). Strip notes like "(transfer)" from the name.
+- If the same name appears twice, output both rows. Duplicates are detected by the app.
+
+List:
+${text}`;
 }
 
-// Calls the ILMU text API with whatever client the server wires in, so this
-// module stays testable and never holds credentials itself.
-export async function parseWithAiFallback(
+// Shape validation: drop rows that don't look like a Row.
+function isValidAiRow(value: unknown): value is Row {
+  if (typeof value !== "object" || value === null) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.name === "string" &&
+    row.name.trim().length > 0 &&
+    typeof row.paid === "boolean" &&
+    (typeof row.amount === "number" && Number.isFinite(row.amount) ||
+      row.amount === null ||
+      row.amount === undefined) &&
+    (typeof row.raw === "string" || row.raw === undefined)
+  );
+}
+
+// Some models wrap arrays in prose or markdown fences; pull out the array.
+function extractJsonArray(answer: string): unknown[] | null {
+  const start = answer.indexOf("[");
+  const end = answer.lastIndexOf("]");
+  if (start === -1 || end === -1 || end <= start) return null;
+  try {
+    return JSON.parse(answer.slice(start, end + 1)) as unknown[];
+  } catch {
+    return null;
+  }
+}
+
+export async function parseListAI(
   text: string,
   aiClient: AiClient,
 ): Promise<Row[]> {
-  const deterministic = parseList(text);
-  const unresolved = needsAiFallback(text);
-  if (unresolved.length === 0) return deterministic;
-
-  const rows = [...deterministic];
-  for (const line of unresolved) {
-    try {
-      const answer = await aiClient(
-        PROMPT_TEMPLATE.replace("{{LINE}}", line),
-      );
-      const parsed = JSON.parse(answer) as {
-        name?: string;
-        paid?: boolean;
-        amount?: number | null;
-      };
-      if (parsed.name) {
-        rows.push({
-          name: String(parsed.name).trim(),
-          paid: Boolean(parsed.paid),
-          amount:
-            typeof parsed.amount === "number" ? parsed.amount : null,
-          raw: line,
-        });
-      }
-    } catch {
-      // Leave the line out rather than guessing wrong; the bendahari can fix it.
-    }
+  try {
+    const answer = await aiClient(buildParsePrompt(text));
+    const array = extractJsonArray(answer);
+    if (!array) throw new Error("AI returned no JSON array");
+    const rows = array
+      .filter(isValidAiRow)
+      .map((row) => ({
+        name: row.name.trim(),
+        paid: row.paid,
+        amount: typeof row.amount === "number" ? row.amount : null,
+        raw: typeof row.raw === "string" ? row.raw : "",
+      }));
+    if (rows.length === 0) throw new Error("AI returned no valid rows");
+    return rows;
+  } catch {
+    // AI unavailable or malformed output — fall back to deterministic parsing.
+    return parseList(text);
   }
-  return rows;
 }
 
 export function getIlmuApiKey(): string | undefined {
