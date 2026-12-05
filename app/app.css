@@ -28,17 +28,17 @@
   --r-pill: 999px;
   --card-border: 1px solid var(--line);
   --shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
-  --h-font: var(--font-serif);
-  --h-weight: 400;
-  --h-track: -0.01em;
-  --h-size: clamp(2.1rem, 8vw, 2.8rem);
+  --h-font: var(--font-sans);   /* one family: this is a tool, not a magazine */
+  --h-weight: 600;
+  --h-track: -0.025em;
+  --h-size: 2rem;
   --num-font: var(--font-sans);
   --num-weight: 600;
   --gap: 14px;
   --ease: cubic-bezier(0.35, 0, 0, 1);
-  --rise: 20px;
-  --rise-ms: 700ms;
-  --stagger: 70ms;
+  --rise: 6px;           /* screens settle in, they don't perform */
+  --rise-ms: 280ms;
+  --stagger: 20ms;
 
   background: var(--bg);
   color: var(--text);
@@ -52,7 +52,7 @@
   font-family: var(--h-font); font-weight: var(--h-weight); letter-spacing: var(--h-track);
   font-size: var(--h-size); line-height: 1.05;
 }
-.k-app .a-h2 { font-family: var(--h-font); font-weight: var(--h-weight); letter-spacing: var(--h-track); font-size: 1.35rem; line-height: 1.15; }
+.k-app .a-h2 { font-family: var(--h-font); font-weight: var(--h-weight); letter-spacing: -0.015em; font-size: 1.2rem; line-height: 1.2; }
 .k-app .a-num { font-family: var(--num-font); font-weight: var(--num-weight); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .k-app .a-muted { color: var(--muted); }
 .k-app .a-ok { color: var(--ok); }
@@ -98,15 +98,14 @@
 
 /* icon tiles: a soft squircle lit in the icon's tone */
 .k-app .a-tile {
-  --t: var(--muted);
-  display: grid; place-items: center; border-radius: 13px; color: var(--t);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--t) 22%, transparent), color-mix(in srgb, var(--t) 7%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 20%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --t: var(--text);
+  display: grid; place-items: center; border-radius: 999px; color: var(--t); background: var(--surface-2);
 }
-.k-app .a-tile-warn { --t: var(--warn); }
+/* colour only where it says something: a problem, or done */
+.k-app .a-tile-warn { --t: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--surface-2)); }
 .k-app .a-tile-ok { --t: var(--ok); }
 .k-app .a-tile-amber { --t: var(--accent); }
-.k-app .a-tile-muted { --t: #cfc6b6; }
+.k-app .a-tile-muted { --t: var(--text); }
 
 /* navigation */
 .k-app .a-side { background: var(--side); border-right: 1px solid var(--line); }
@@ -188,7 +187,7 @@
 .k-app .k-split { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 28%, transparent); overflow: hidden; }
 .k-app .k-split > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 900ms var(--ease); }
 .k-app .k-catbar { display: block; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.k-app .k-catbar > span { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--accent) 75%, var(--surface)); transition: width 900ms var(--ease); }
+.k-app .k-catbar > span { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--text) 45%, var(--surface)); transition: width 500ms var(--ease); }
 .k-app .k-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--muted); }
 .k-app .k-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .k-app .k-sheet-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .55); animation: k-sp-fade 200ms ease-out both; }
@@ -213,7 +212,7 @@
   transition: border-color .2s, background-color .2s, transform .18s;
 }
 .k-app .k-kcard:hover { transform: translateY(-1px); }
-.k-app .k-kcard.is-on { border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface) 70%); }
+.k-app .k-kcard.is-on { border-color: color-mix(in srgb, var(--text) 55%, transparent); background: var(--surface-2); }
 .k-app .k-kdone { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
 .k-app .k-knew { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: transparent; color: var(--text); }
 .k-app .k-knew-plus { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
@@ -223,3 +222,29 @@
 }
 /* a 44px tap area around the 36px pill */
 .k-app .k-newbtn::after { content: ""; position: absolute; inset: -4px -2px; }
+
+/* ---------------- flat, list-led surfaces (after Wise) ---------------- */
+/* rows separated by hairlines on the page background: no box around them */
+.k-app .k-rows > * + * { border-top: 1px solid var(--line); }
+.k-app .k-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 0; border-radius: 0; }
+.k-app .k-row.a-press:hover { background: transparent; }
+.k-app .k-row.a-press:hover .a-tile { background: color-mix(in srgb, var(--text) 14%, var(--surface-2)); }
+.k-app .k-actions { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.k-app .k-actions::-webkit-scrollbar { display: none; }
+.k-app .k-actions > * { flex-shrink: 0; }
+.k-app .k-progress { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; max-width: 420px; }
+.k-app .k-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 500ms var(--ease); }
+/* a statement: label left, amount right, the total under a rule */
+.k-app .k-statement > div { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.k-app .k-statement dt { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; }
+.k-app .k-statement dt small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.k-app .k-statement dd { font-family: var(--num-font); font-weight: var(--num-weight); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; font-size: 17px; }
+.k-app .k-statement .is-total { border-top-color: color-mix(in srgb, var(--text) 30%, transparent); }
+.k-app .k-statement .is-total dt { font-weight: 600; }
+.k-app .k-statement .is-total dd { font-size: 26px; }
+.k-app .k-split { height: 4px; max-width: 260px; background: var(--surface-2); }
+.k-app ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--text); }
+.k-app .k-seg button { white-space: nowrap; }
+/* the three actions share the row evenly on a phone, like Wise's Send / Add money / Request */
+.k-app .k-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 480px; overflow: visible; }
+.k-app .k-actions > .a-btn { padding: 0 10px; gap: 6px; font-size: 14px; white-space: nowrap; }

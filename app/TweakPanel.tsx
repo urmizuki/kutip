@@ -16,14 +16,14 @@ const KNOBS: Knob[] = [
   { key: "--hero-a", label: "Total card glow", group: "Colour", kind: "color", def: "#3a2f1c" },
   { key: "--hero-b", label: "Total card base", group: "Colour", kind: "color", def: "#1d1912" },
   { key: "--warn", label: "Warning", group: "Colour", kind: "color", def: "#f07a55" },
-  { key: "--h-size", label: "Heading size", group: "Type", kind: "range", def: 40, min: 28, max: 56, step: 1, unit: "px" },
-  { key: "--h-track", label: "Heading tracking", group: "Type", kind: "range", def: -0.01, min: -0.05, max: 0.02, step: 0.005, unit: "em" },
+  { key: "--h-size", label: "Heading size", group: "Type", kind: "range", def: 32, min: 24, max: 48, step: 1, unit: "px" },
+  { key: "--h-track", label: "Heading tracking", group: "Type", kind: "range", def: -0.025, min: -0.05, max: 0.02, step: 0.005, unit: "em" },
   { key: "--r-card", label: "Card corners", group: "Shape", kind: "range", def: 18, min: 0, max: 32, step: 1, unit: "px" },
   { key: "--r-btn", label: "Button corners", group: "Shape", kind: "range", def: 999, min: 0, max: 999, step: 1, unit: "px" },
   { key: "--gap", label: "Card gap", group: "Shape", kind: "range", def: 14, min: 6, max: 32, step: 1, unit: "px" },
-  { key: "--rise", label: "Rise distance", group: "Motion", kind: "range", def: 20, min: 0, max: 48, step: 1, unit: "px" },
-  { key: "--rise-ms", label: "Rise time", group: "Motion", kind: "range", def: 700, min: 200, max: 1400, step: 20, unit: "ms" },
-  { key: "--stagger", label: "Stagger", group: "Motion", kind: "range", def: 70, min: 0, max: 200, step: 5, unit: "ms" },
+  { key: "--rise", label: "Rise distance", group: "Motion", kind: "range", def: 6, min: 0, max: 48, step: 1, unit: "px" },
+  { key: "--rise-ms", label: "Rise time", group: "Motion", kind: "range", def: 280, min: 100, max: 1400, step: 20, unit: "ms" },
+  { key: "--stagger", label: "Stagger", group: "Motion", kind: "range", def: 20, min: 0, max: 200, step: 5, unit: "ms" },
 ];
 
 type State = Record<string, string | number>;

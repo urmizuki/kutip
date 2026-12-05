@@ -4,15 +4,13 @@ import { addMoneyIn, formatMoney, inPeriod, moneySummary, monthName, SOURCES, us
 import { allKutipanPastes, summary, useKutipan } from "./data";
 import { Icon, In, Tile } from "./ui";
 
-const SOURCE_LABEL = Object.fromEntries(SOURCES.map((s) => [s.id, s.label])) as Record<MoneySource, string>;
-const SOURCE_ICON: Record<MoneySource, string> = { sponsor: "person-plus", donation: "money", grant: "rows", other: "plus" };
 
-/* Home's club money overview: where the money came from and where it went, this month or all time. */
+/* Home's club money, read like a bank statement: in, spent, left. The breakdown opens on a tap. */
 export default function ClubMoney({ i }: { i: number }) {
   const book = useMoney();
   useKutipan(); // re-render after a paste or a new kutipan
   const [period, setPeriod] = useState<Period>("month");
-  const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState(false);
   const fees = allKutipanPastes()
     .map(({ pastes }) => pastes.at(-1))
     .filter((p): p is NonNullable<typeof p> => !!p && inPeriod(localDate(p.pastedAt), period));
@@ -21,100 +19,65 @@ export default function ClubMoney({ i }: { i: number }) {
   const month = monthName();
   const maxCat = Math.max(1, ...m.byCategory.map((c) => c.total));
   const spentPct = m.moneyIn ? Math.min(100, (m.spent / m.moneyIn) * 100) : 0;
-  const income = book.income
-    .filter((x) => inPeriod(x.date, period))
-    .slice()
-    .sort((a, b) => b.date.localeCompare(a.date));
   const owed = book.spends.filter((s) => s.paidBy !== "club" && !s.repaid);
 
   return (
-    <In i={i} as="section" className="mt-10">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-[17px] font-semibold">Club money</h2>
-        <div className="k-seg" role="group" aria-label="Show money for">
+    <In i={i} as="section" className="mt-12" aria-labelledby="club-money">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="club-money" className="a-h2">Club money</h2>
+        <div className="k-seg shrink-0" role="group" aria-label="Show money for">
           <button type="button" aria-pressed={period === "month"} onClick={() => setPeriod("month")}>{month}</button>
           <button type="button" aria-pressed={period === "all"} onClick={() => setPeriod("all")}>All time</button>
         </div>
       </div>
+      <p className="a-muted mt-1 text-[13px]">Every kutipan, sponsor and receipt</p>
 
-      <div className="a-card overflow-hidden">
-        {/* in, out and what's left, read top to bottom like a statement */}
-        <div className="p-5 md:p-6">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="text-[15px] font-semibold">Money in</span>
-            <span className="a-num text-[20px] a-ok">+{formatMoney(m.moneyIn)}</span>
-          </div>
-          <p className="a-muted mt-0.5 text-[13.5px]">Members {formatMoney(m.members)} ({fees.length} kutipan) · Sponsors and others {formatMoney(m.other)}</p>
-
-          <div className="mt-4 flex items-baseline justify-between gap-3">
-            <span className="text-[15px] font-semibold">Spent {period === "month" ? "so far" : ""}</span>
-            <span className="a-num text-[20px]">−{formatMoney(m.spent)}</span>
-          </div>
-          <div className="k-split mt-2" role="img" aria-label={`${Math.round(spentPct)}% of the money in is spent`}>
-            <span style={{ width: `${spentPct}%` }} />
-          </div>
-
-          <div className="mt-4 flex items-end justify-between gap-3 border-t a-line pt-4">
-            <span className="a-muted text-[14px]">Left {period === "month" ? "this month" : "in the club"}</span>
-            <span className="a-num text-[34px] leading-none">{formatMoney(m.left)}</span>
-          </div>
+      <dl className="k-statement mt-3">
+        <div>
+          <dt>Money in<small>Members {formatMoney(m.members)} · Sponsors and others {formatMoney(m.other)}</small></dt>
+          <dd className="a-ok">+{formatMoney(m.moneyIn)}</dd>
         </div>
+        <div>
+          <dt>Spent{period === "month" ? " so far" : ""}
+            <span className="k-split mt-2 block" role="img" aria-label={`${Math.round(spentPct)}% of the money in is spent`}><span style={{ width: `${spentPct}%` }} /></span>
+          </dt>
+          <dd>−{formatMoney(m.spent)}</dd>
+        </div>
+        <div className="is-total">
+          <dt>Left {period === "month" ? "this month" : "in the club"}</dt>
+          <dd>{formatMoney(m.left)}</dd>
+        </div>
+      </dl>
 
-        {/* spending by category */}
-        {m.byCategory.length ? (
-          <div className="border-t a-line px-5 py-4 md:px-6">
-            <p className="mb-2.5 text-[14px] font-semibold">Where it went</p>
-            <ul className="flex flex-col gap-2.5">
+      {m.byCategory.length ? (
+        <div className="k-rows">
+          <button type="button" className="k-row a-press w-full text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <span className="min-w-0 flex-1 text-[15px] font-medium">Where it went</span>
+            <span className="a-muted text-[13.5px]">{m.byCategory.length} categories</span>
+            <Icon name="chevron" size={18} className={`a-muted shrink-0 transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
+          </button>
+          {open ? (
+            <ul className="flex flex-col gap-3 pb-4 pt-1">
               {m.byCategory.map((c) => (
-                <li key={c.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-[14px]">
+                <li key={c.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 text-[14px]">
                   <span>{c.label}</span>
                   <span className="a-num">{formatMoney(c.total)}</span>
                   <span className="k-catbar col-span-2"><span style={{ width: `${(c.total / maxCat) * 100}%` }} /></span>
                 </li>
               ))}
             </ul>
-          </div>
-        ) : (
-          <p className="a-muted border-t a-line px-5 py-4 text-[14px] md:px-6">Nothing spent in {month} yet.</p>
-        )}
-
-        {owed.length ? (
-          <div className="flex items-center gap-3 border-t a-line px-5 py-3.5 md:px-6">
-            <Tile icon="waiting" tone="amber" size="sm" />
-            <p className="text-[14px] leading-snug">
-              <b className="a-num">{formatMoney(m.owedBack)}</b> owed back to {owed.map((s) => s.paidBy).join(", ")}
-            </p>
-          </div>
-        ) : null}
-      </div>
-
-      {/* money that isn't member fees */}
-      <div className="mt-[var(--gap)] a-card overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4 md:px-6">
-          <p className="text-[14px] font-semibold">Sponsors and other money in</p>
-          <button type="button" className="a-btn a-btn-soft !min-h-10 !px-3.5 text-[14px]" onClick={() => setAdding(true)}>
-            <Icon name="plus" size={16} /> Add
-          </button>
+          ) : null}
+          {owed.length ? (
+            <div className="k-row">
+              <Tile icon="waiting" tone="amber" size="sm" />
+              <p className="min-w-0 flex-1 text-[14px] leading-snug">Owed back to {owed.map((s) => s.paidBy).join(", ")}</p>
+              <span className="a-num text-[15px]">{formatMoney(m.owedBack)}</span>
+            </div>
+          ) : null}
         </div>
-        {income.length ? (
-          <ul className="a-divide">
-            {income.slice(0, 4).map((x) => (
-              <li key={x.id} className="flex items-center gap-3 px-5 py-3 md:px-6">
-                <Tile icon={SOURCE_ICON[x.source]} tone="ok" size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium">{x.from}</span>
-                  <span className="a-muted block truncate text-[13px]">{SOURCE_LABEL[x.source]} · {shortDate(x.date)}{x.note ? ` · ${x.note}` : ""}</span>
-                </span>
-                <span className="a-num a-ok text-[15px]">+{formatMoney(x.amount)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="a-muted px-5 pb-4 text-[14px] md:px-6">No sponsor or other money in {period === "month" ? month : "yet"}.</p>
-        )}
-      </div>
-
-      {adding ? <AddMoneyIn onClose={() => setAdding(false)} /> : null}
+      ) : (
+        <p className="a-muted mt-3 text-[14px]">Nothing spent in {month} yet.</p>
+      )}
     </In>
   );
 }
@@ -134,7 +97,7 @@ function today() {
 }
 
 /* A sheet from the bottom on phones, a dialog on desktop. */
-function AddMoneyIn({ onClose }: { onClose: () => void }) {
+export function AddMoneyIn({ onClose }: { onClose: () => void }) {
   const [source, setSource] = useState<MoneySource>("sponsor");
   const [from, setFrom] = useState("");
   const [amount, setAmount] = useState("");

@@ -1,13 +1,15 @@
-import type { Paste } from "../../logic/types";
-import { formatRM, formatTime, reminderText, summary, unpaidNames, useKutipan, usePastes } from "../data";
+import { useState } from "react";
+import Activity from "../Activity";
+import { formatRM, reminderText, summary, unpaidNames, useKutipan, usePastes } from "../data";
 import { KutipanStrip } from "../Kutipan";
-import ClubMoney from "../ClubMoney";
+import ClubMoney, { AddMoneyIn } from "../ClubMoney";
 import { Link, navigate } from "../router";
 import { CopyButton, EmptyArt, Icon, In, Notice, Tile } from "../ui";
 
 export default function HomePage() {
   const { pastes, error } = usePastes();
   const { active } = useKutipan();
+  const [adding, setAdding] = useState(false);
   if (error) return <Notice>{error}</Notice>;
   if (!pastes) return <p className="a-muted py-10">Loading…</p>;
   if (pastes.length === 0) return <Empty title={active.title} perHead={active.perHead} />;
@@ -21,57 +23,53 @@ export default function HomePage() {
 
   return (
     <div>
-      <In className="mb-4">
-        <KutipanStrip />
-      </In>
+      <In><KutipanStrip /></In>
 
-      {/* the total, like a balance */}
-      <In i={1} className="a-hero p-5 md:p-7">
-        <p className="a-muted text-[14px]">{active.title} · collected so far</p>
-        <p className="a-num mt-1 text-[clamp(2.6rem,12vw,3.6rem)] leading-none">{formatRM(s.total)}</p>
-        <p className="a-muted mt-2 text-[14px]">of {formatRM(target)} if all {s.names} pay</p>
-        <div className="a-bar mt-5" role="progressbar" aria-valuenow={s.paid} aria-valuemin={0} aria-valuemax={s.names} aria-label="Members paid">
+      {/* the kutipan's balance, straight on the page like a bank balance */}
+      <In i={1} as="section" className="mt-8" aria-label={`${active.title} collected so far`}>
+        <p className="a-muted text-[14px]">{active.title} · collected</p>
+        <p className="a-num mt-1 text-[44px] leading-none md:text-[52px]">{formatRM(s.total)}</p>
+        <p className="a-muted mt-2.5 text-[14px]">
+          of {formatRM(target)} · <span className="text-[var(--text)]">{s.paid} of {s.names} paid</span>
+        </p>
+        <div className="k-progress mt-3" role="progressbar" aria-valuenow={s.paid} aria-valuemin={0} aria-valuemax={s.names} aria-label="Members paid">
           <span style={{ width: `${pct}%` }} />
         </div>
-        <p className="mt-2 text-[14px] font-medium">{s.paid} of {s.names} dah bayar</p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" className="a-btn a-btn-primary" onClick={() => navigate("/app/paste")}>
-            <Icon name="paste" size={17} /> Paste new list
+        <div className="k-actions mt-6">
+          <button type="button" className="a-btn a-btn-accent" onClick={() => navigate("/app/paste")}>
+            <Icon name="paste" size={17} /> Paste list
           </button>
-          <CopyButton text={reminderText(latest.rows)} label="Copy reminder" done="Reminder copied" />
+          <CopyButton text={reminderText(latest.rows)} label="Remind" done="Copied" />
+          <button type="button" className="a-btn a-btn-soft" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={17} /> Add money
+          </button>
         </div>
       </In>
 
-      {/* what needs the bendahari next, as one list */}
-      <In i={2} className="a-card a-divide mt-[var(--gap)] overflow-hidden">
-        <StatusRow to="/app/warnings" icon="alert" tone={warnings.length ? "warn" : "ok"} title="Warnings" count={warnings.length}
-          detail={warnings.length
-            ? warnings.slice(0, 2).map((w) => w.name).join(", ") + (warnings.length > 2 ? ` and ${warnings.length - 2} more` : "")
-            : pastes.length > 1 ? "Nothing changed since the last paste" : "Paste again later to check changes"} />
-        <StatusRow to="/app/history" icon="waiting" tone="muted" title="Belum bayar" count={unpaid.length}
-          detail={unpaid.length ? unpaid.slice(0, 3).join(", ") + (unpaid.length > 3 ? ` +${unpaid.length - 3}` : "") : "Everyone has paid"} />
+      {/* what needs the bendahari next */}
+      <In i={2} as="section" className="mt-10" aria-labelledby="needs-you">
+        <h2 id="needs-you" className="a-h2">Needs you</h2>
+        <div className="k-rows mt-1">
+          <StatusRow to="/app/warnings" icon="alert" tone={warnings.length ? "warn" : "muted"} title="Warnings" count={warnings.length}
+            detail={warnings.length
+              ? warnings.slice(0, 2).map((w) => w.name).join(", ") + (warnings.length > 2 ? ` and ${warnings.length - 2} more` : "")
+              : pastes.length > 1 ? "Nothing changed since the last paste" : "Paste again later to check changes"} />
+          <StatusRow to="/app/history" icon="waiting" tone="muted" title="Belum bayar" count={unpaid.length}
+            detail={unpaid.length ? unpaid.slice(0, 3).join(", ") + (unpaid.length > 3 ? ` +${unpaid.length - 3}` : "") : "Everyone has paid"} />
+        </div>
       </In>
 
       <ClubMoney i={3} />
+      <Activity i={4} />
 
-      <In i={4} as="section" className="mt-10">
-        <div className="mb-1 flex items-center justify-between">
-          <h2 className="text-[17px] font-semibold">Recent pastes</h2>
-          <Link to="/app/history" className="a-muted inline-flex min-h-11 items-center text-[14px] font-semibold hover:text-[var(--text)]">See all</Link>
-        </div>
-        <ul className="a-card a-divide overflow-hidden">
-          {pastes.slice().reverse().slice(0, 4).map((p) => (
-            <PasteLine key={p.id} paste={p} n={pastes.indexOf(p) + 1} prev={pastes[pastes.indexOf(p) - 1]} />
-          ))}
-        </ul>
-      </In>
+      {adding ? <AddMoneyIn onClose={() => setAdding(false)} /> : null}
     </div>
   );
 }
 
-function StatusRow({ to, icon, tone, title, count, detail }: { to: string; icon: string; tone: "warn" | "ok" | "muted"; title: string; count: number; detail: string }) {
+function StatusRow({ to, icon, tone, title, count, detail }: { to: string; icon: string; tone: "warn" | "muted"; title: string; count: number; detail: string }) {
   return (
-    <Link to={to} className="a-press flex items-center gap-3.5 px-4 py-4 md:px-5">
+    <Link to={to} className="k-row a-press">
       <Tile icon={icon} tone={tone} />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold">{title}</span>
@@ -80,28 +78,6 @@ function StatusRow({ to, icon, tone, title, count, detail }: { to: string; icon:
       <span className={`a-num text-[22px] ${tone === "warn" ? "a-warn" : ""}`}>{count}</span>
       <Icon name="chevron" size={18} className="a-muted shrink-0" />
     </Link>
-  );
-}
-
-function PasteLine({ paste, n, prev }: { paste: Paste; n: number; prev?: Paste }) {
-  const s = summary(paste.rows);
-  const gained = prev ? s.paid - summary(prev.rows).paid : s.paid;
-  return (
-    <li>
-      <Link to="/app/history" className="a-press flex items-center gap-3 px-4 py-3.5">
-        <Tile icon="paste" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">Paste #{n}</span>
-          <span className="a-muted block text-[13px]">{formatTime(paste.pastedAt)} · {s.names} names</span>
-        </span>
-        <span className="text-right">
-          <span className="a-num block text-[15px]">{formatRM(s.total)}</span>
-          <span className={`block text-[13px] ${paste.warnings.length && prev ? "a-warn" : "a-muted"}`}>
-            {prev && paste.warnings.length ? `${paste.warnings.length} warning${paste.warnings.length > 1 ? "s" : ""}` : `+${gained} paid`}
-          </span>
-        </span>
-      </Link>
-    </li>
   );
 }
 
