@@ -93,3 +93,26 @@ export const SAMPLE_TEXT = [
   "",
   ...SAMPLE_PASTES[2].rows.map((r) => r.raw),
 ].join("\n");
+
+/* Two older kutipan of the same club, so the switcher has something to show:
+   a jersey order still collecting, and a trip where everyone has paid. */
+function simple(names: string[], perHead: number, paid: number): Row[] {
+  return names.map((name, i) => {
+    const p = i < paid;
+    return { name, paid: p, amount: p ? perHead : null, raw: p ? `${i + 1}. ${name} ✅ ${perHead}` : `${i + 1}. ${name}` };
+  });
+}
+
+export type SampleKutipan = { id: string; club: string; title: string; perHead: number; createdAt: string; pastes: Paste[] };
+
+export const SAMPLE_KUTIPAN: SampleKutipan[] = [
+  { id: "k-dis", club: "Koko club", title: "Kutipan Dis", perHead: 50, createdAt: "2026-12-03T09:00:00+08:00", pastes: SAMPLE_PASTES.slice(0, 2) },
+  {
+    id: "k-jersi", club: "Koko club", title: "Jersi pasukan", perHead: 35, createdAt: "2026-11-18T10:00:00+08:00",
+    pastes: [{ id: "jersi-1", pastedAt: "2026-11-25T20:15:00+08:00", rows: simple(ROSTER.slice(0, 20), 35, 16), warnings: [] }],
+  },
+  {
+    id: "k-pd", club: "Koko club", title: "Trip Port Dickson", perHead: 120, createdAt: "2026-11-01T09:00:00+08:00",
+    pastes: [{ id: "pd-1", pastedAt: "2026-11-20T21:30:00+08:00", rows: simple(ROSTER.slice(4, 22), 120, 18), warnings: [] }],
+  },
+];

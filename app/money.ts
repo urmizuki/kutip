@@ -30,10 +30,11 @@ export const CATEGORIES: Record<string, string> = {
   transport: "Transport",
   equipment: "Equipment",
   print: "Printing",
+  stay: "Stay",
   other: "Other",
 };
 
-const KEY = "kutip.money.v1";
+const KEY = "kutip.money.v2";
 const CHANGED = "kutip:money";
 
 /* ---------------- sample data, dated around today so "this month" always has some ---------------- */
@@ -57,6 +58,8 @@ function sample(): { spends: Spend[]; income: MoneyIn[] } {
       { id: "s1", date: lastMonth(8), shop: "Bas sewa ke Stadium UPM", total: 150, category: "transport", paidBy: "club", repaid: true },
       { id: "s2", date: lastMonth(14), shop: "Mydin Seri Kembangan", total: 64.2, category: "food", paidBy: "club", repaid: true },
       { id: "s3", date: lastMonth(22), shop: "Kedai Cetak Serdang (banner)", total: 45, category: "print", paidBy: "club", repaid: true },
+      { id: "s8", date: lastMonth(19), shop: "Chalet Teluk Kemang (trip PD)", total: 1500, category: "stay", paidBy: "club", repaid: true },
+      { id: "s9", date: lastMonth(26), shop: "Kedai Jersi Kajang (20 jersi)", total: 520, category: "equipment", paidBy: "club", repaid: true },
       { id: "s4", date: thisMonth(1), shop: "Al-Ikhsan (cones and bibs)", total: 120, category: "equipment", paidBy: "club", repaid: true },
       { id: "s5", date: thisMonth(2), shop: "Kedai Cetak Serdang", total: 12.5, category: "print", paidBy: "Siti Nurhaliza", repaid: true },
       { id: "s6", date: thisMonth(3), shop: "Grab to the stadium", total: 38, category: "transport", paidBy: "Aiman Sulaiman", repaid: false },

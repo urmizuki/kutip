@@ -1,27 +1,28 @@
 import type { Paste } from "../../logic/types";
-import { COLLECTION, formatRM, formatTime, reminderText, summary, unpaidNames, usePastes } from "../data";
+import { formatRM, formatTime, reminderText, summary, unpaidNames, useKutipan, usePastes } from "../data";
+import { KutipanSwitcher } from "../Kutipan";
 import ClubMoney from "../ClubMoney";
 import { Link, navigate } from "../router";
 import { CopyButton, EmptyArt, Icon, In, Notice, Tile } from "../ui";
 
 export default function HomePage() {
   const { pastes, error } = usePastes();
+  const { active } = useKutipan();
   if (error) return <Notice>{error}</Notice>;
   if (!pastes) return <p className="a-muted py-10">Loading…</p>;
-  if (pastes.length === 0) return <Empty />;
+  if (pastes.length === 0) return <Empty title={active.title} perHead={active.perHead} />;
 
   const latest = pastes[pastes.length - 1];
   const s = summary(latest.rows);
-  const target = s.names * COLLECTION.perHead;
+  const target = s.names * active.perHead;
   const pct = target ? Math.min(100, Math.round((s.total / target) * 100)) : 0;
   const unpaid = unpaidNames(latest.rows);
   const warnings = pastes.length > 1 ? latest.warnings : [];
 
   return (
     <div>
-      <In className="mb-4 flex items-baseline justify-between gap-3">
-        <p className="a-muted text-[15px]">{COLLECTION.club} · {COLLECTION.title}</p>
-        <p className="a-muted text-[13px]">RM{COLLECTION.perHead} each</p>
+      <In className="mb-3">
+        <KutipanSwitcher />
       </In>
 
       {/* the total, like a balance */}
@@ -51,7 +52,7 @@ export default function HomePage() {
           detail={unpaid.length ? unpaid.slice(0, 3).join(", ") + (unpaid.length > 3 ? ` +${unpaid.length - 3}` : "") : "Everyone has paid"} />
       </In>
 
-      <ClubMoney members={s.total} i={3} />
+      <ClubMoney i={3} />
 
       <In i={4} as="section" className="mt-10">
         <div className="mb-1 flex items-center justify-between">
@@ -104,13 +105,16 @@ function PasteLine({ paste, n, prev }: { paste: Paste; n: number; prev?: Paste }
   );
 }
 
-function Empty() {
+function Empty({ title, perHead }: { title: string; perHead: number }) {
   return (
-    <In className="a-card p-6 text-center md:p-10">
+    <div>
+    <In className="mb-3"><KutipanSwitcher /></In>
+    <In i={1} className="a-card p-6 text-center md:p-10">
       <EmptyArt className="mx-auto mb-6 w-full max-w-[260px]" />
-      <h1 className="a-h1">Start with the chain list</h1>
-      <p className="a-muted mx-auto mt-3 max-w-[40ch] text-[15px]">Copy the WhatsApp list and paste it here. Kutip reads every name and keeps each paste.</p>
+      <h1 className="a-h1">Paste the list for {title}</h1>
+      <p className="a-muted mx-auto mt-3 max-w-[40ch] text-[15px]">RM{perHead} each. Copy the WhatsApp chain list and paste it here. Kutip reads every name and keeps each paste.</p>
       <button type="button" className="a-btn a-btn-accent mt-6" onClick={() => navigate("/app/paste")}>Paste your first list</button>
     </In>
+    </div>
   );
 }

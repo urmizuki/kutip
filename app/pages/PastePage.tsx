@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { Row } from "../../logic/types";
-import { COLLECTION, formatRM, readList, savePaste, summary } from "../data";
+import { formatRM, readList, savePaste, summary, useKutipan } from "../data";
 import { navigate } from "../router";
 import { SAMPLE_TEXT } from "../sample";
 import { Heading, Icon, In, Notice, RowLine, Tile } from "../ui";
@@ -11,6 +11,7 @@ export default function PastePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  const { active } = useKutipan();
   const area = useRef<HTMLTextAreaElement>(null);
 
   // one tap on phones that allow it; otherwise fall back to the box below
@@ -55,11 +56,11 @@ export default function PastePage() {
         <In i={1} className="a-hero flex items-center gap-4 p-4 md:p-5">
           <Tile icon="paste" tone="amber" size="lg" />
           <span className="min-w-0 flex-1">
-            <span className="a-muted block text-[13px]">{COLLECTION.club}</span>
-            <span className="a-h2 block truncate">{COLLECTION.title}</span>
+            <span className="a-muted block text-[13px]">{active.club}</span>
+            <span className="a-h2 block truncate">{active.title}</span>
           </span>
           <span className="text-right">
-            <span className="a-num block text-[20px] leading-none">{formatRM(COLLECTION.perHead)}</span>
+            <span className="a-num block text-[20px] leading-none">{formatRM(active.perHead)}</span>
             <span className="a-muted text-[12.5px]">seorang</span>
           </span>
         </In>

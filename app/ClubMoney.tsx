@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { addMoneyIn, formatMoney, inPeriod, moneySummary, monthName, SOURCES, useMoney, type MoneySource, type Period } from "./money";
+import { allKutipanPastes, summary, useKutipan } from "./data";
 import { Icon, In, Tile } from "./ui";
 
 const SOURCE_LABEL = Object.fromEntries(SOURCES.map((s) => [s.id, s.label])) as Record<MoneySource, string>;
 const SOURCE_ICON: Record<MoneySource, string> = { sponsor: "person-plus", donation: "money", grant: "rows", other: "plus" };
 
 /* Home's club money overview: where the money came from and where it went, this month or all time. */
-export default function ClubMoney({ members, i }: { members: number; i: number }) {
+export default function ClubMoney({ i }: { i: number }) {
   const book = useMoney();
+  useKutipan(); // re-render after a paste or a new kutipan
   const [period, setPeriod] = useState<Period>("month");
   const [adding, setAdding] = useState(false);
+  const fees = allKutipanPastes()
+    .map(({ pastes }) => pastes.at(-1))
+    .filter((p): p is NonNullable<typeof p> => !!p && inPeriod(localDate(p.pastedAt), period));
+  const members = fees.reduce((t, p) => t + summary(p.rows).total, 0);
   const m = moneySummary(book, members, period);
   const month = monthName();
   const maxCat = Math.max(1, ...m.byCategory.map((c) => c.total));
@@ -38,7 +44,7 @@ export default function ClubMoney({ members, i }: { members: number; i: number }
             <span className="text-[15px] font-semibold">Money in</span>
             <span className="a-num text-[20px] a-ok">+{formatMoney(m.moneyIn)}</span>
           </div>
-          <p className="a-muted mt-0.5 text-[13.5px]">Members {formatMoney(m.members)} · Sponsors and others {formatMoney(m.other)}</p>
+          <p className="a-muted mt-0.5 text-[13.5px]">Members {formatMoney(m.members)} ({fees.length} kutipan) · Sponsors and others {formatMoney(m.other)}</p>
 
           <div className="mt-4 flex items-baseline justify-between gap-3">
             <span className="text-[15px] font-semibold">Spent {period === "month" ? "so far" : ""}</span>
@@ -111,6 +117,11 @@ export default function ClubMoney({ members, i }: { members: number; i: number }
       {adding ? <AddMoneyIn onClose={() => setAdding(false)} /> : null}
     </In>
   );
+}
+
+function localDate(isoTime: string) {
+  const d = new Date(isoTime);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function shortDate(d: string) {
