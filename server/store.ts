@@ -77,6 +77,7 @@ const SCHEMA = `
   );
   ALTER TABLE spends ADD COLUMN IF NOT EXISTS owner_id TEXT;
   ALTER TABLE spends ADD COLUMN IF NOT EXISTS created_seq BIGSERIAL;
+  ALTER TABLE spends ADD COLUMN IF NOT EXISTS receipt_id TEXT;
   CREATE TABLE IF NOT EXISTS money_in (
     id          TEXT PRIMARY KEY,
     owner_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -85,6 +86,15 @@ const SCHEMA = `
     from_name   TEXT NOT NULL,
     amount      NUMERIC(12,2) NOT NULL,
     note        TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE TABLE IF NOT EXISTS receipts (
+    id          TEXT PRIMARY KEY,
+    owner_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    image       TEXT NOT NULL,        -- data URL the browser sent ("data:image/jpeg;base64,...")
+    shop        TEXT NOT NULL,
+    date        DATE NOT NULL,
+    total       NUMERIC(12,2) NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
   );
 `;
@@ -229,8 +239,8 @@ export async function addPaste(collection: string, paste: Paste): Promise<void> 
 
 /* ---------------- spends ---------------- */
 
-type SpendRow = { id: string; date: Date; shop: string; total: string; category: string; paid_by: string; repaid: boolean; owner_id: string | null };
-const spendOut = (r: SpendRow): Spend => ({ id: r.id, date: ymd(r.date), shop: r.shop, total: Number(r.total), category: r.category, paidBy: r.paid_by, repaid: r.repaid });
+type SpendRow = { id: string; date: Date; shop: string; total: string; category: string; paid_by: string; repaid: boolean; owner_id: string | null; receipt_id: string | null };
+const spendOut = (r: SpendRow): Spend => ({ id: r.id, date: ymd(r.date), shop: r.shop, total: Number(r.total), category: r.category, paidBy: r.paid_by, repaid: r.repaid, ...(r.receipt_id ? { receiptId: r.receipt_id } : {}) });
 
 export async function getSpends(ownerId: string | null): Promise<Spend[]> {
   if (!pool) return mem.spends.filter((s) => ownerId === null || s.ownerId === ownerId).map(({ ownerId: _o, ...s }) => s);
@@ -245,8 +255,8 @@ export async function addSpend(spend: Spend, ownerId: string): Promise<void> {
     mem.spends.push({ ...spend, ownerId });
     return;
   }
-  await q("INSERT INTO spends (id, date, shop, total, category, paid_by, repaid, owner_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)", [
-    spend.id, spend.date, spend.shop, spend.total, spend.category, spend.paidBy, spend.repaid, ownerId,
+  await q("INSERT INTO spends (id, date, shop, total, category, paid_by, repaid, owner_id, receipt_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)", [
+    spend.id, spend.date, spend.shop, spend.total, spend.category, spend.paidBy, spend.repaid, ownerId, spend.receiptId ?? null,
   ]);
 }
 
@@ -263,6 +273,45 @@ export async function setRepaid(id: string, repaid: boolean, ownerId: string | n
     ? await q<SpendRow>("UPDATE spends SET repaid = $2 WHERE id = $1 RETURNING *", [id, repaid])
     : await q<SpendRow>("UPDATE spends SET repaid = $2 WHERE id = $1 AND owner_id = $3 RETURNING *", [id, repaid, ownerId]);
   return rows[0] ? spendOut(rows[0]) : null;
+}
+
+/* ---------------- receipts (shop receipt photos) ---------------- */
+
+export type Receipt = { id: string; shop: string; date: string; total: number };
+type ReceiptRow = { id: string; shop: string; date: Date; total: string; image: string };
+
+const receiptOut = (r: ReceiptRow): Receipt => ({ id: r.id, shop: r.shop, date: ymd(r.date), total: Number(r.total) });
+
+export async function addReceipt(receipt: Receipt, image: string, ownerId: string): Promise<void> {
+  if (!pool) {
+    mem.receipts.push({ ...receipt, image, ownerId });
+    return;
+  }
+  await q("INSERT INTO receipts (id, owner_id, image, shop, date, total) VALUES ($1, $2, $3, $4, $5, $6)", [
+    receipt.id, ownerId, image, receipt.shop, receipt.date, receipt.total,
+  ]);
+}
+
+/* The saved photo, only for the account that read it (or the admin). */
+export async function getReceipt(id: string, ownerId: string | null): Promise<{ receipt: Receipt; image: string } | null> {
+  if (!pool) {
+    const r = mem.receipts.find((x) => x.id === id && (ownerId === null || x.ownerId === ownerId));
+    if (!r) return null;
+    const { image, ownerId: _o, ...receipt } = r;
+    return { receipt, image };
+  }
+  const { rows } = ownerId === null
+    ? await q<ReceiptRow>("SELECT id, shop, date, total, image FROM receipts WHERE id = $1", [id])
+    : await q<ReceiptRow>("SELECT id, shop, date, total, image FROM receipts WHERE id = $1 AND owner_id = $2", [id, ownerId]);
+  if (!rows[0]) return null;
+  return { receipt: receiptOut(rows[0]), image: rows[0].image };
+}
+
+/* The spend's receipt id, so GET /api/spends/:id/receipt can look it up with
+   the spend's owner check; ownerId null = admin. */
+export async function findSpend(id: string, ownerId: string | null): Promise<Spend | null> {
+  const spends = await getSpends(ownerId);
+  return spends.find((s) => s.id === id) ?? null;
 }
 
 /* ---------------- money in (sponsors, donations, grants) ---------------- */
@@ -299,4 +348,5 @@ export const mem = {
   pastes: [] as MemPaste[],
   spends: [] as (Spend & { ownerId: string })[],
   moneyIn: [] as (MoneyIn & { ownerId: string })[],
+  receipts: [] as (Receipt & { image: string; ownerId: string })[],
 };

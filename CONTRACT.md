@@ -8,9 +8,11 @@ Warning  = { type: "missing" | "unticked" | "amount_changed" | "duplicate" | "ne
              name: string, before?: string, after?: string }
 Paste    = { id: string, pastedAt: string (ISO time), rows: Row[], warnings: Warning[] }
 Spend    = { id: string, date: string, shop: string, total: number,
-             category: string, paidBy: "club" | string, repaid: boolean }
+             category: string, paidBy: "club" | string, repaid: boolean,
+             receiptId?: string }   // set when the spend came from a receipt photo
 Budget   = { target: number, fromMembers: number, fromSponsors: number,
              spent: number, owedBack: number, balance: number }
+Receipt  = { id: string, shop: string, date: string, total: number }
 ```
 
 ## Functions (Amsyar, `logic/`)
@@ -38,8 +40,10 @@ User     = { id: string, email: string, name: string, role: "admin" | "bendahari
 | POST | `/read` | `{ text }` | `Row[]`, read by ILMU; header `X-Read-By: ilmu \| rules` |
 | POST | `/pastes` | `{ collectionId, rows?, text? }` | `Paste` (uses `rows` when sent) |
 | GET | `/pastes?collection=<id>` | | `Paste[]` |
-| GET / POST | `/spends` | `Spend` (without `id`) | `Spend[]` / `Spend` |
+| GET / POST | `/spends` | `Spend` (without `id`; `receiptId` optional) | `Spend[]` / `Spend` |
 | PATCH | `/spends/:id` | `{ repaid }` | `Spend` |
+| POST | `/receipt` | `{ image }` — a photo as a data URL string, `"data:image/jpeg;base64,..."` (png/jpg/webp, up to 5MB) | `201` → `{ receiptId, shop, date, total }` — ILMU vision reads them off the photo, the photo is kept (linked later via `receiptId`). `422` when the shop/total can't be read — enter them by hand; nothing is saved. |
+| GET | `/spends/:id/receipt` | | `{ receipt: Receipt, image }` — the saved photo (`image` is the same data URL), owner or admin only. 404 when the spend has no receipt. |
 | GET / POST | `/money-in` | `MoneyIn` (without `id`) | `MoneyIn[]` / `MoneyIn` |
 | GET | `/budget` | | `Budget` (yours; admin: everyone's) |
 | GET | `/public?collection=<id>` | | club + `Budget` + spends, **no member names, no receipt photos**, no login |
