@@ -18,7 +18,7 @@ export async function budget(ownerId: string | null): Promise<Budget> {
       if (seen.has(row.name)) continue;
       seen.add(row.name);
       target += k.perHead;
-      if (row.paid) fromMembers += row.amount ?? 0;
+      if (row.paid) fromMembers += row.amount ?? k.perHead; // no amount on the line: the kutipan's price
     }
   }
 

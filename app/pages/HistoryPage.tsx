@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Paste } from "../../logic/types";
-import { formatRM, formatTime, resetSample, SAMPLE_MODE, summary, usePastes } from "../data";
+import { formatRM, formatTime, resetSample, SAMPLE_MODE, summary, useKutipan, usePastes } from "../data";
 import { resetMoney } from "../money";
 import { navigate } from "../router";
 import { EmptyArt, Heading, Icon, In, Notice, RowLine, Tile } from "../ui";
@@ -11,6 +11,7 @@ const WARNING_WORDS: Record<string, string> = {
 
 export default function HistoryPage() {
   const { pastes, error } = usePastes();
+  const { active } = useKutipan();
   const [open, setOpen] = useState<string | null>(null);
   if (error) return <Notice>{error}</Notice>;
   if (!pastes) return <p className="a-muted py-10">Loading…</p>;
@@ -28,7 +29,7 @@ export default function HistoryPage() {
         <div className="flex flex-col gap-3">
           {pastes.map((p, i) => ({ p, n: i + 1 })).reverse().map(({ p, n }, k) => (
             <In key={p.id} i={k + 1}>
-              <PasteCard paste={p} n={n} first={n === 1} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} />
+              <PasteCard paste={p} perHead={active.perHead} n={n} first={n === 1} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} />
             </In>
           ))}
         </div>
@@ -44,8 +45,8 @@ export default function HistoryPage() {
   );
 }
 
-function PasteCard({ paste, n, first, open, onToggle }: { paste: Paste; n: number; first: boolean; open: boolean; onToggle: () => void }) {
-  const s = summary(paste.rows);
+function PasteCard({ paste, perHead, n, first, open, onToggle }: { paste: Paste; perHead: number; n: number; first: boolean; open: boolean; onToggle: () => void }) {
+  const s = summary(paste.rows, perHead);
   const w = first ? 0 : paste.warnings.length;
   return (
     <div className="a-card overflow-hidden">
@@ -73,7 +74,7 @@ function PasteCard({ paste, n, first, open, onToggle }: { paste: Paste; n: numbe
             </ul>
           ) : null}
           <ul className="a-divide mt-2">
-            {paste.rows.map((r, i) => <RowLine key={i} n={i + 1} row={r} />)}
+            {paste.rows.map((r, i) => <RowLine key={i} n={i + 1} row={r} perHead={perHead} />)}
           </ul>
         </div>
       ) : null}

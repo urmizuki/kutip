@@ -21,7 +21,7 @@ export default function MoneyPage() {
   const collections = allKutipanPastes()
     .map(({ kutipan, pastes }) => ({ kutipan, latest: pastes.at(-1) }))
     .filter((c): c is { kutipan: Kutipan; latest: Paste } => !!c.latest);
-  const members = collections.reduce((t, { latest }) => t + summary(latest.rows).total, 0);
+  const members = collections.reduce((t, { kutipan, latest }) => t + summary(latest.rows, kutipan.perHead).total, 0);
   const target = collections.reduce((t, { kutipan, latest }) => t + summary(latest.rows).names * kutipan.perHead, 0);
   const m = moneySummary(book, members, "all");
 
@@ -81,7 +81,7 @@ export default function MoneyPage() {
           </div>
           <div className="k-rows mt-2">
             {collections.map(({ kutipan, latest }) => {
-              const s = summary(latest.rows);
+              const s = summary(latest.rows, kutipan.perHead);
               const t = s.names * kutipan.perHead;
               return (
                 <div key={kutipan.id} className="k-row">
