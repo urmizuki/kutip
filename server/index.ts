@@ -260,7 +260,7 @@ app.post("/api/spends", async (req, res) => {
     const receipt = await getReceipt(receiptId, scope(userOf(req)));
     if (!receipt) return void res.status(404).json({ error: "No receipt with that id in your account." });
   }
-  const spend: Spend & { receiptId?: string } = {
+  const spend: Spend = {
     id: randomUUID(),
     date: typeof b.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : new Date().toISOString().slice(0, 10),
     shop,
@@ -316,9 +316,8 @@ async function receiptHandler(req: Request, res: Response) {
 // account that read it (or the admin) may see it.
 app.get("/api/spends/:id/receipt", async (req, res) => {
   const spend = await findSpend(req.params.id, scope(userOf(req)));
-  const spendWithReceipt = spend as (Spend & { receiptId?: string }) | null;
-  if (!spendWithReceipt || !spendWithReceipt.receiptId) return void res.status(404).json({ error: "No receipt attached to that spend." });
-  const found = await getReceipt(spendWithReceipt.receiptId, scope(userOf(req)));
+  if (!spend?.receiptId) return void res.status(404).json({ error: "No receipt attached to that spend." });
+  const found = await getReceipt(spend.receiptId, scope(userOf(req)));
   if (!found) return void res.status(404).json({ error: "No receipt with that id." });
   res.json(found); // { receipt: {id, shop, date, total}, image }
 });

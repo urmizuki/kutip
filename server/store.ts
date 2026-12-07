@@ -77,6 +77,7 @@ const SCHEMA = `
   );
   ALTER TABLE spends ADD COLUMN IF NOT EXISTS owner_id TEXT;
   ALTER TABLE spends ADD COLUMN IF NOT EXISTS created_seq BIGSERIAL;
+  ALTER TABLE spends ADD COLUMN IF NOT EXISTS receipt_id TEXT;
   CREATE TABLE IF NOT EXISTS money_in (
     id          TEXT PRIMARY KEY,
     owner_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -238,8 +239,8 @@ export async function addPaste(collection: string, paste: Paste): Promise<void> 
 
 /* ---------------- spends ---------------- */
 
-type SpendRow = { id: string; date: Date; shop: string; total: string; category: string; paid_by: string; repaid: boolean; owner_id: string | null };
-const spendOut = (r: SpendRow): Spend => ({ id: r.id, date: ymd(r.date), shop: r.shop, total: Number(r.total), category: r.category, paidBy: r.paid_by, repaid: r.repaid });
+type SpendRow = { id: string; date: Date; shop: string; total: string; category: string; paid_by: string; repaid: boolean; owner_id: string | null; receipt_id: string | null };
+const spendOut = (r: SpendRow): Spend => ({ id: r.id, date: ymd(r.date), shop: r.shop, total: Number(r.total), category: r.category, paidBy: r.paid_by, repaid: r.repaid, ...(r.receipt_id ? { receiptId: r.receipt_id } : {}) });
 
 export async function getSpends(ownerId: string | null): Promise<Spend[]> {
   if (!pool) return mem.spends.filter((s) => ownerId === null || s.ownerId === ownerId).map(({ ownerId: _o, ...s }) => s);
@@ -254,8 +255,8 @@ export async function addSpend(spend: Spend, ownerId: string): Promise<void> {
     mem.spends.push({ ...spend, ownerId });
     return;
   }
-  await q("INSERT INTO spends (id, date, shop, total, category, paid_by, repaid, owner_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)", [
-    spend.id, spend.date, spend.shop, spend.total, spend.category, spend.paidBy, spend.repaid, ownerId,
+  await q("INSERT INTO spends (id, date, shop, total, category, paid_by, repaid, owner_id, receipt_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)", [
+    spend.id, spend.date, spend.shop, spend.total, spend.category, spend.paidBy, spend.repaid, ownerId, spend.receiptId ?? null,
   ]);
 }
 

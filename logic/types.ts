@@ -31,6 +31,7 @@ export type Spend = {
   category: string;
   paidBy: "club" | string; // "club" or the member's name
   repaid: boolean;
+  receiptId?: string; // set when the spend came from a receipt photo (see CONTRACT.md)
 };
 
 export type Budget = {
