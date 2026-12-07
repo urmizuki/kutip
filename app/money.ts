@@ -133,6 +133,63 @@ export async function addMoneyIn(entry: Omit<MoneyIn, "id">): Promise<MoneyIn> {
   return item;
 }
 
+/* A shop receipt the club (or a member) paid. repaid starts false; a club spend needs no paying back. */
+export async function addSpend(entry: Omit<Spend, "id" | "repaid">): Promise<Spend> {
+  if (isLive()) {
+    const res = await api("/api/spends", { method: "POST", body: JSON.stringify(entry) });
+    if (!res.ok) throw new Error(await errorOf(res, "Could not save it. Check your connection and try again."));
+    const item = (await res.json()) as Spend;
+    liveBook = { spends: [...(liveBook?.spends ?? []), item], income: liveBook?.income ?? [] };
+    window.dispatchEvent(new Event(CHANGED));
+    return item;
+  }
+  const item: Spend = { ...entry, shop: entry.shop.slice(0, 120), id: `sp-${Date.now()}`, repaid: false };
+  const b = read();
+  write({ ...b, spends: [...b.spends, item] });
+  return item;
+}
+
+/* A member who paid for something got their money back (or the tap is undone). */
+export async function setSpendRepaid(id: string, repaid: boolean): Promise<void> {
+  if (isLive()) {
+    const res = await api(`/api/spends/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ repaid }) });
+    if (!res.ok) throw new Error(await errorOf(res, "Could not save it. Check your connection and try again."));
+    if (liveBook) liveBook = { ...liveBook, spends: liveBook.spends.map((s) => (s.id === id ? { ...s, repaid } : s)) };
+    window.dispatchEvent(new Event(CHANGED));
+    return;
+  }
+  const b = read();
+  write({ ...b, spends: b.spends.map((s) => (s.id === id ? { ...s, repaid } : s)) });
+}
+
+/* Receipt photos are read by ILMU on the server, so they only work when logged in. */
+export const canReadReceipts = () => isLive();
+
+export type ReadReceipt = { receiptId: string; shop: string; date: string; total: number };
+
+/* Sends the photo (a data URL) to ILMU vision. null = it couldn't read the shop or total. */
+export async function readReceipt(image: string): Promise<ReadReceipt | null> {
+  const res = await api("/api/receipt", { method: "POST", body: JSON.stringify({ image }) });
+  if (res.status === 422) return null;
+  if (!res.ok) throw new Error(await errorOf(res, "Could not send the photo. Check your connection and try again."));
+  return (await res.json()) as ReadReceipt;
+}
+
+/* The saved photo of a spend, as a data URL. */
+export async function receiptImage(spendId: string): Promise<string> {
+  const res = await api(`/api/spends/${encodeURIComponent(spendId)}/receipt`);
+  if (!res.ok) throw new Error(await errorOf(res, "Could not load the receipt photo."));
+  return ((await res.json()) as { image: string }).image;
+}
+
+async function errorOf(res: Response, fallback: string) {
+  try {
+    return ((await res.json()) as { error?: string }).error ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function resetMoney() {
   localStorage.removeItem(KEY);
   window.dispatchEvent(new Event(CHANGED));

@@ -422,7 +422,8 @@ export async function copy(text: string): Promise<boolean> {
 /* RM50, RM1,250.50: thousands separated, sen always two digits when there are sen */
 export function formatRM(n: number) {
   const whole = Number.isInteger(Math.round(n * 100) / 100);
-  return `RM${n.toLocaleString("en-MY", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+  const sign = n < 0 && Math.abs(n) >= 0.005 ? "−" : ""; // −RM86.40, not RM-86.40
+  return `${sign}RM${Math.abs(n).toLocaleString("en-MY", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatTime(iso: string) {
