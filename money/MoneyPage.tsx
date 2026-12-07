@@ -4,17 +4,19 @@ import { allKutipanPastes, summary, useKutipan, type Kutipan } from "../app/data
 import { formatMoney, moneySummary, useMoney } from "../app/money";
 import { navigate } from "../app/router";
 import { EmptyArt, Fill, Heading, Icon, In, Tile } from "../app/ui";
+import { AddSpend, SpendList } from "./Spends";
 import type { Paste } from "../logic/types";
 
 /* The club's money on one page: what the collections target, what came in
    (members + sponsors), what went out, and what's left — the Budget shape from
    CONTRACT.md. All time, not just this month: a balance sheet has no period.
-   The spend list and claims behind these totals arrive with the receipts work. */
+   Below the totals: every spend, each with its receipt photo when it was snapped. */
 
 export default function MoneyPage() {
   const book = useMoney();
   useKutipan(); // re-render after a paste, a switch or a new kutipan
   const [adding, setAdding] = useState(false);
+  const [spending, setSpending] = useState(false);
 
   const collections = allKutipanPastes()
     .map(({ kutipan, pastes }) => ({ kutipan, latest: pastes.at(-1) }))
@@ -34,9 +36,11 @@ export default function MoneyPage() {
           <div className="k-actions mt-6">
             <button type="button" className="a-btn a-btn-accent" onClick={() => navigate("/app/paste")}>Paste your first list</button>
             <button type="button" className="a-btn a-btn-soft" onClick={() => setAdding(true)}><Icon name="plus" size={17} /> Add money</button>
+            <button type="button" className="a-btn a-btn-soft" onClick={() => setSpending(true)}><Icon name="receipt" size={17} /> Add spend</button>
           </div>
         </In>
         {adding ? <AddMoneyIn onClose={() => setAdding(false)} /> : null}
+        {spending ? <AddSpend onClose={() => setSpending(false)} /> : null}
       </div>
     );
   }
@@ -61,6 +65,9 @@ export default function MoneyPage() {
         <div className="k-actions mt-6">
           <button type="button" className="a-btn a-btn-soft" onClick={() => setAdding(true)}>
             <Icon name="plus" size={17} /> Add money
+          </button>
+          <button type="button" className="a-btn a-btn-soft" onClick={() => setSpending(true)}>
+            <Icon name="receipt" size={17} /> Add spend
           </button>
         </div>
       </In>
@@ -123,8 +130,18 @@ export default function MoneyPage() {
         ) : null}
       </In>
 
+      <In i={4} as="section" className="mt-10" aria-labelledby="money-spending">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="money-spending" className="a-h2">Spending</h2>
+          <button type="button" className="a-muted flex items-center gap-1 text-[14px] font-semibold hover:text-[var(--text)]" onClick={() => setSpending(true)}>
+            <Icon name="plus" size={16} /> Add
+          </button>
+        </div>
+        <SpendList />
+      </In>
+
       {m.byCategory.length ? (
-        <In i={4} as="section" className="mt-10" aria-labelledby="money-where">
+        <In i={5} as="section" className="mt-10" aria-labelledby="money-where">
           <h2 id="money-where" className="a-h2">Where it went</h2>
           <ul className="mt-3 flex flex-col gap-3">
             {m.byCategory.map((c) => (
@@ -139,6 +156,7 @@ export default function MoneyPage() {
       ) : null}
 
       {adding ? <AddMoneyIn onClose={() => setAdding(false)} /> : null}
+      {spending ? <AddSpend onClose={() => setSpending(false)} /> : null}
     </div>
   );
 }

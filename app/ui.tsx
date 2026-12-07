@@ -73,6 +73,15 @@ const ICONS: Record<string, Glyph> = {
   user: { f: <circle cx="12" cy="8.5" r="3.6" />, l: <><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20a7 7 0 0 1 14 0" /></> },
   shield: { f: <path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z" />, l: <><path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z" /><path d="M9 12l2 2 4-4.2" /></> },
   logout: { l: <><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14" /><path d="M10 16l-4-4 4-4" /><path d="M6 12h9.5" /></> },
+  /* a shop receipt, and the camera that snaps it */
+  receipt: {
+    f: <path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z" />,
+    l: <><path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z" /><path d="M9 8.5h6M9 12h6M9 15.5h3.5" /></>,
+  },
+  camera: {
+    f: <rect x="3" y="7" width="18" height="13" rx="3" />,
+    l: <><path d="M8.5 7l1.4-2.5h4.2L15.5 7H18a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" /><circle cx="12" cy="13.5" r="3.5" /></>,
+  },
   /* how Kutip reads a list */
   rows: {
     f: <rect x="3.5" y="4" width="17" height="16" rx="3" />,
