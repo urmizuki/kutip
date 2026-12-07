@@ -99,6 +99,8 @@ function cleanName(name: string): string {
 const NOISE_PATTERNS = [
   /^(?:name|senarai|list|ahli|members?|kutip(?:an)?|yuran|fee|bayaran|payment)\b/i,
   /^\W*week\s*\d+\W*$/i,
+  // a title that states the price: "Dana Ahli Kelab (50 each)", "KUTIPAN — RM50 SEORANG"
+  /\(\s*(?:rm\s*)?\d+(?:[.,]\d{1,2})?\s*(?:each|seorang|setiap orang|per (?:person|head|orang)|\/\s*(?:org|orang|pax))\s*\)/i,
   /^\W*(?:update|latest|terkini|pls|please|tq|terima kasih|thanks)\b/i,
   /^[^\p{L}\p{N}]*$/u, // only emojis / symbols / punctuation
 ];

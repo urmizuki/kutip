@@ -157,7 +157,7 @@ export function KutipanSheet({ onClose: done, start = "list" }: { onClose: () =>
       <ul className="flex flex-col gap-2">
         {all.map(({ kutipan: k, pastes }) => {
           const latest = pastes.at(-1);
-          const s = latest ? summary(latest.rows) : null;
+          const s = latest ? summary(latest.rows, k.perHead) : null;
           const done = s && s.names > 0 && s.unpaid === 0;
           const pct = s && s.names ? Math.round((s.paid / s.names) * 100) : 0;
           const on = k.id === active.id;

@@ -32,7 +32,7 @@ export default function WarningsPage() {
 
   const n = pastes.length;
   const latest = pastes[n - 1];
-  const s = summary(latest.rows);
+  const s = summary(latest.rows, active.perHead);
 
   if (n === 1) {
     return (

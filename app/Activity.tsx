@@ -40,7 +40,7 @@ export default function Activity({ i }: { i: number }) {
     })),
     ...allKutipanPastes().flatMap(({ kutipan, pastes }) =>
       pastes.map((p, n): Item => {
-        const s = summary(p.rows);
+        const s = summary(p.rows, kutipan.perHead);
         const w = n > 0 ? p.warnings.length : 0;
         return {
           key: p.id, at: new Date(p.pastedAt).getTime(), icon: w ? "alert" : "paste", tone: w ? "warn" : "muted",

@@ -148,8 +148,10 @@ export function StatusPill({ paid }: { paid: boolean }) {
 }
 
 /* One member line, as read from the chain list. */
-export function RowLine({ n, row }: { n: number; row: Row & { kept?: "tick" | "missing" } }) {
-  const odd = row.paid && row.amount === null && !row.kept;
+/* perHead: a tick with no amount on its line counts as the kutipan's price (shown muted). */
+export function RowLine({ n, row, perHead = 0 }: { n: number; row: Row & { kept?: "tick" | "missing" }; perHead?: number }) {
+  const assumed = row.paid && row.amount === null && perHead > 0;
+  const odd = row.paid && row.amount === null && !row.kept && !assumed;
   return (
     <li className={`flex items-center gap-3 px-4 py-3 ${odd ? "a-soft" : ""}`}>
       <span className="a-muted w-6 shrink-0 text-right text-[13px] tabular-nums">{n}</span>
@@ -162,8 +164,8 @@ export function RowLine({ n, row }: { n: number; row: Row & { kept?: "tick" | "m
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className={`a-num text-[15px] ${odd ? "a-warn" : row.paid ? "" : "a-muted"}`}>
-          {row.amount !== null ? formatRM(row.amount) : row.paid ? "RM ?" : "—"}
+        <span className={`a-num text-[15px] ${odd ? "a-warn" : assumed ? "a-muted" : row.paid ? "" : "a-muted"}`} title={assumed ? "No amount on the line: counted as the kutipan's price" : undefined}>
+          {row.amount !== null ? formatRM(row.amount) : assumed ? formatRM(perHead) : row.paid ? "RM ?" : "—"}
         </span>
         <StatusPill paid={row.paid} />
       </div>

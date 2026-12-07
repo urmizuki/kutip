@@ -366,21 +366,8 @@ function apiError(action: string, status: number) {
 
 /* ---------------- numbers and words ---------------- */
 
-export type Summary = { names: number; paid: number; unpaid: number; total: number };
-
-// people, not lines: a name pasted twice counts once
-export function summary(rows: Row[]): Summary {
-  const byName = new Map<string, Row>();
-  for (const r of rows) if (!byName.has(r.name) || r.paid) byName.set(r.name, r);
-  const people = [...byName.values()];
-  const paid = people.filter((r) => r.paid);
-  return {
-    names: people.length,
-    paid: paid.length,
-    unpaid: people.length - paid.length,
-    total: paid.reduce((sum, r) => sum + (r.amount ?? 0), 0),
-  };
-}
+import { summary } from "../logic/summary";
+export { summary, type Summary } from "../logic/summary";
 
 export function unpaidNames(rows: Row[]): string[] {
   return [...new Set(rows.filter((r) => !r.paid).map((r) => r.name))];

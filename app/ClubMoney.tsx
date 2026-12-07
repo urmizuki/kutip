@@ -12,9 +12,9 @@ export default function ClubMoney({ i }: { i: number }) {
   const [period, setPeriod] = useState<Period>("month");
   const [open, setOpen] = useState(false);
   const fees = allKutipanPastes()
-    .map(({ pastes }) => pastes.at(-1))
-    .filter((p): p is NonNullable<typeof p> => !!p && inPeriod(localDate(p.pastedAt), period));
-  const members = fees.reduce((t, p) => t + summary(p.rows).total, 0);
+    .map(({ kutipan, pastes }) => ({ perHead: kutipan.perHead, p: pastes.at(-1) }))
+    .filter((f): f is { perHead: number; p: NonNullable<typeof f.p> } => !!f.p && inPeriod(localDate(f.p.pastedAt), period));
+  const members = fees.reduce((t, { p, perHead }) => t + summary(p.rows, perHead).total, 0);
   const m = moneySummary(book, members, period);
   const month = monthName();
   const maxCat = Math.max(1, ...m.byCategory.map((c) => c.total));

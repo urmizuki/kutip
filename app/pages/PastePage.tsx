@@ -135,12 +135,12 @@ export default function PastePage() {
     );
   }
 
-  const s = summary(rows);
+  const s = summary(rows, active.perHead);
   const odd = rows.filter((r) => r.paid && r.amount === null).length;
 
   return (
     <div>
-      <Heading sub="Check the names and amounts before saving. Ticked lines without an amount are shaded.">Check before saving</Heading>
+      <Heading sub="Check the names and amounts before saving. A tick with no amount on its line counts as the kutipan's price, shown in grey.">Check before saving</Heading>
       <ReadByLine by={by} />
       {error ? <Notice>{error}</Notice> : null}
 
@@ -157,7 +157,8 @@ export default function PastePage() {
             <ul className="k-ladder my-3">
               <li><span className="k-dot" style={{ background: "var(--ok)" }} /><span className="flex-1">Dah bayar</span><b className="a-num">{s.paid}</b></li>
               <li><span className="k-dot" /><span className="flex-1">Belum bayar</span><b className="a-num">{s.unpaid}</b></li>
-              {odd ? <li className="a-warn"><span className="k-dot" style={{ background: "var(--warn)" }} /><span className="flex-1">Ticked, no amount</span><b className="a-num">{odd}</b></li> : null}
+              {odd && active.perHead > 0 ? <li className="a-muted"><span className="k-dot" /><span className="flex-1">No amount on the line, counted as {formatRM(active.perHead)}</span><b className="a-num">{odd}</b></li> : null}
+              {odd && !(active.perHead > 0) ? <li className="a-warn"><span className="k-dot" style={{ background: "var(--warn)" }} /><span className="flex-1">Ticked, no amount</span><b className="a-num">{odd}</b></li> : null}
             </ul>
             <div className="flex items-end justify-between border-t a-line pt-3">
               <span className="a-muted text-[13px]">Collected</span>
@@ -166,7 +167,7 @@ export default function PastePage() {
           </In>
           <In i={2} className="mt-4">
             <ul className="a-card a-divide overflow-hidden">
-              {rows.map((row, i) => <RowLine key={i} n={i + 1} row={row} />)}
+              {rows.map((row, i) => <RowLine key={i} n={i + 1} row={row} perHead={active.perHead} />)}
             </ul>
           </In>
 

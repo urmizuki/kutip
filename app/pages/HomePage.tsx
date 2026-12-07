@@ -24,7 +24,7 @@ export default function HomePage() {
   }
 
   const latest = pastes[pastes.length - 1];
-  const s = summary(latest.rows);
+  const s = summary(latest.rows, active.perHead);
   const target = s.names * active.perHead;
   // the bar shows people, like the words next to it ("287 of 312 paid"), not ringgit
   const pct = s.names ? Math.round((s.paid / s.names) * 100) : 0;
